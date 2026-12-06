@@ -1,0 +1,182 @@
+[
+  {
+    "name": "base-files",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "base-passwd",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "bash",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "bsdutils",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "1:2.41-5+deb13u1"
+  },
+  {
+    "name": "ca-certificates",
+    "arch": "all",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "coreutils",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "cron",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "curl",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "8.14.1-2+deb13u1"
+  },
+  {
+    "name": "dash",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "debconf",
+    "arch": "all",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "dpkg",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "gcc-14-base",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "gcc-14-base",
+    "arch": "i386",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "grep",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "libc6",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "2.41-12+deb13u1"
+  },
+  {
+    "name": "libc6",
+    "arch": "i386",
+    "suite": "stable-security",
+    "candidate": "2.41-12+deb13u1"
+  },
+  {
+    "name": "libcurl4t64",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "8.14.1-2+deb13u1"
+  },
+  {
+    "name": "libssl3t64",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "3.5.1-1+deb13u1"
+  },
+  {
+    "name": "login",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "nginx",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "openssh-server",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "openssl",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "3.5.1-1+deb13u1"
+  },
+  {
+    "name": "priscus-test-tool",
+    "arch": "amd64",
+    "suite": null,
+    "candidate": null
+  },
+  {
+    "name": "sed",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "sudo",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "systemd",
+    "arch": "amd64",
+    "suite": "stable-updates",
+    "candidate": "257.7-1+deb13u1"
+  },
+  {
+    "name": "tzdata",
+    "arch": "all",
+    "suite": "stable-updates",
+    "candidate": "2025c-0+deb13u1"
+  },
+  {
+    "name": "util-linux",
+    "arch": "amd64",
+    "suite": "stable-security",
+    "candidate": "2.41-5+deb13u1"
+  },
+  {
+    "name": "vim-common",
+    "arch": "all",
+    "suite": "stable",
+    "candidate": null
+  },
+  {
+    "name": "zlib1g",
+    "arch": "amd64",
+    "suite": "stable",
+    "candidate": null
+  }
+]

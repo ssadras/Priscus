@@ -1,0 +1,13 @@
+server = "https://priscus.internal"
+token = "prs_h_replace_me"             # or token_file = "/etc/priscus-agent/token"
+environment = "home"
+# ca_file = "/etc/priscus-agent/ca.pem"   # trust a private CA
+
+[apps]
+paths = ["/srv/blog", "/opt/wiki"]   # always scanned
+systemd = true                       # also scan running services (default true)
+# roots = ["/srv", "/opt"]           # scan these roots for apps
+
+[containers]
+enabled = true                       # default true; reported as an error if privileges are missing
+# sockets = ["/run/docker.sock"]     # default: auto-detect

@@ -1,0 +1,470 @@
+Package: base-files
+Status: install ok installed
+Priority: required
+Section: utils
+Installed-Size: 490
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 13.8+deb13u1
+Depends: libc6 (>= 2.34)
+Conffiles:
+ /etc/debian_version 1c8e3a5b7d9f1b3d5f7a9c1e3b5d7f9a
+ /etc/host.conf 89c1e3a5b7d9f1b3d5f7a9c1e3b5d7f9
+ /etc/issue e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1
+Description: base-files package for the test fixture
+ This package provides base-files.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: base-passwd
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 527
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 3.6.7
+Depends: libc6 (>= 2.34)
+Description: base-passwd package for the test fixture
+ This package provides base-passwd.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: bash
+Status: install ok installed
+Priority: required
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 5.2.37-2+b3
+Depends: libc6 (>= 2.34)
+Description: bash package for the test fixture
+ This package provides bash.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: bsdutils
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 416
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Source: util-linux (2.41-5)
+Version: 1:2.41-5
+Depends: libc6 (>= 2.34)
+Description: bsdutils package for the test fixture
+ This package provides bsdutils.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: ca-certificates
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 675
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: all
+Version: 20250419
+Depends: libc6 (>= 2.34)
+Description: ca-certificates package for the test fixture
+ This package provides ca-certificates.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: coreutils
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 453
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 9.7-3
+Depends: libc6 (>= 2.34)
+Description: coreutils package for the test fixture
+ This package provides coreutils.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: cron
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 3.0pl1-197
+Depends: libc6 (>= 2.34)
+Conffiles:
+ /etc/cron.d/e2scrub_all b9ca6f4b8b4c5f5c7a2b1c0d3e4f5a6b
+ /etc/crontab 9b1a3f5c7d9e1b3a5c7e9d1f3b5a7c9e
+Description: cron package for the test fixture
+ This package provides cron.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: curl
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 8.14.1-2
+Depends: libc6 (>= 2.34)
+Description: command line tool for transferring data with URL syntax
+ curl is a command line tool for transferring data with URL syntax, supporting
+ DICT, FILE, FTP, FTPS, GOPHER, HTTP, HTTPS, IMAP, IMAPS, LDAP, LDAPS,
+ POP3, POP3S, RTMP, RTSP, SCP, SFTP, SMTP, SMTPS, TELNET and TFTP.
+ .
+ curl offers a busload of useful tricks like proxy support, user
+ authentication, FTP upload, HTTP post, SSL connections, cookies, file
+ transfer resume and more.
+Homepage: https://example.org/curl
+
+Package: dash
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 0.5.12-12
+Depends: libc6 (>= 2.34)
+Description: dash package for the test fixture
+ This package provides dash.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: debconf
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 379
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: all
+Version: 1.5.91
+Depends: libc6 (>= 2.34)
+Description: debconf package for the test fixture
+ This package provides debconf.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: dpkg
+Status: install ok installed
+Priority: required
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 1.22.21
+Depends: libc6 (>= 2.34)
+Description: dpkg package for the test fixture
+ This package provides dpkg.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: gcc-14-base
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 527
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Multi-Arch: same
+Version: 14.2.0-19
+Depends: libc6 (>= 2.34)
+Description: gcc-14-base package for the test fixture
+ This package provides gcc-14-base.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: gcc-14-base
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 527
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: i386
+Multi-Arch: same
+Version: 14.2.0-19
+Depends: libc6 (>= 2.34)
+Description: gcc-14-base package for the test fixture
+ This package provides gcc-14-base.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: grep
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 3.11-4+b1
+Depends: libc6 (>= 2.34)
+Description: grep package for the test fixture
+ This package provides grep.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: libc6
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 305
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Multi-Arch: same
+Version: 2.41-12
+Depends: libc6 (>= 2.34)
+Description: libc6 package for the test fixture
+ This package provides libc6.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: libc6
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 305
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: i386
+Multi-Arch: same
+Version: 2.41-12
+Depends: libc6 (>= 2.34)
+Description: libc6 package for the test fixture
+ This package provides libc6.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: libcurl4t64
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 527
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Multi-Arch: same
+Version: 8.14.1-2
+Depends: libc6 (>= 2.34)
+Description: libcurl4t64 package for the test fixture
+ This package provides libcurl4t64.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: libssl3t64
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 490
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Multi-Arch: same
+Version: 3.5.1-1
+Depends: libc6 (>= 2.34)
+Description: libssl3t64 package for the test fixture
+ This package provides libssl3t64.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: login
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 305
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Source: util-linux (2.41-5)
+Version: 1:4.16.0-2+really2.41-5
+Depends: libc6 (>= 2.34)
+Description: login package for the test fixture
+ This package provides login.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: nginx
+Status: hold ok installed
+Priority: optional
+Section: web
+Installed-Size: 305
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 1.26.3-3+deb13u1
+Depends: libc6 (>= 2.34)
+Description: nginx package for the test fixture
+ This package provides nginx.
+ .
+ It is part of a trimmed Debian 13 style status file.
+Homepage: https://example.org/nginx
+
+Package: openssh-server
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 638
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 1:10.0p1-7
+Depends: libc6 (>= 2.34)
+Description: openssh-server package for the test fixture
+ This package provides openssh-server.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: openssl
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 379
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 3.5.1-1
+Depends: libc6 (>= 2.34)
+Description: openssl package for the test fixture
+ This package provides openssl.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: priscus-test-tool
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 749
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 0.3.1
+Depends: libc6 (>= 2.34)
+Description: priscus-test-tool package for the test fixture
+ This package provides priscus-test-tool.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: sed
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 231
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 4.9-2
+Depends: libc6 (>= 2.34)
+Description: sed package for the test fixture
+ This package provides sed.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: sudo
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 268
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 1.9.16p2-3
+Depends: libc6 (>= 2.34)
+Conffiles:
+ /etc/pam.d/sudo 7a9c1e3b5d7f9a1c3e5b7d9f1b3d5f7a
+ /etc/sudoers 5d7f9a1c3e5b7d9f1b3d5f7a9c1e3b5d
+Description: sudo package for the test fixture
+ This package provides sudo.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: systemd
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 379
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 257.7-1
+Depends: libc6 (>= 2.34)
+Description: systemd package for the test fixture
+ This package provides systemd.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: tzdata
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 342
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: all
+Version: 2025b-5
+Depends: libc6 (>= 2.34)
+Description: tzdata package for the test fixture
+ This package provides tzdata.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: util-linux
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 490
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Source: util-linux (2.41-5)
+Version: 2.41-5
+Depends: libc6 (>= 2.34)
+Description: util-linux package for the test fixture
+ This package provides util-linux.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: vim-common
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 490
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: all
+Version: 2:9.1.1230-2
+Depends: libc6 (>= 2.34)
+Description: vim-common package for the test fixture
+ This package provides vim-common.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: zlib1g
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 342
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 1:1.3.dfsg+really1.3.1-1+b1
+Depends: libc6 (>= 2.34)
+Description: zlib1g package for the test fixture
+ This package provides zlib1g.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: old-config
+Status: deinstall ok config-files
+Priority: optional
+Section: utils
+Installed-Size: 490
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 2.0-1
+Description: old-config package for the test fixture
+ This package provides old-config.
+ .
+ It is part of a trimmed Debian 13 style status file.
+
+Package: broken-postinst
+Status: install ok half-installed
+Priority: optional
+Section: utils
+Installed-Size: 675
+Maintainer: Debian Maintainers <debian-devel@lists.debian.org>
+Architecture: amd64
+Version: 1.4-2
+Description: broken-postinst package for the test fixture
+ This package provides broken-postinst.
+ .
+ It is part of a trimmed Debian 13 style status file.

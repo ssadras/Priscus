@@ -1,0 +1,211 @@
+[
+  {
+    "name": "base-files",
+    "version": "13.8+deb13u1",
+    "candidate": "13.8+deb13u1",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "base-passwd",
+    "version": "3.6.7",
+    "candidate": "3.6.7",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "bash",
+    "version": "5.2.37-2+b3",
+    "candidate": "5.2.37-2+b3",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "bsdutils",
+    "version": "1:2.41-5",
+    "candidate": "1:2.41-5+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "ca-certificates",
+    "version": "20250419",
+    "candidate": "20250419",
+    "repo": "stable",
+    "arch": "all"
+  },
+  {
+    "name": "coreutils",
+    "version": "9.7-3",
+    "candidate": "9.7-3",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "cron",
+    "version": "3.0pl1-197",
+    "candidate": "3.0pl1-197",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "curl",
+    "version": "8.14.1-2",
+    "candidate": "8.14.1-2+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "dash",
+    "version": "0.5.12-12",
+    "candidate": "0.5.12-12",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "debconf",
+    "version": "1.5.91",
+    "candidate": "1.5.91",
+    "repo": "stable",
+    "arch": "all"
+  },
+  {
+    "name": "dpkg",
+    "version": "1.22.21",
+    "candidate": "1.22.21",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "gcc-14-base",
+    "version": "14.2.0-19",
+    "candidate": "14.2.0-19",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "gcc-14-base",
+    "version": "14.2.0-19",
+    "candidate": "14.2.0-19",
+    "repo": "stable",
+    "arch": "i386"
+  },
+  {
+    "name": "grep",
+    "version": "3.11-4+b1",
+    "candidate": "3.11-4+b1",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "libc6",
+    "version": "2.41-12",
+    "candidate": "2.41-12+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "libc6",
+    "version": "2.41-12",
+    "candidate": "2.41-12+deb13u1",
+    "repo": "stable-security",
+    "arch": "i386"
+  },
+  {
+    "name": "libcurl4t64",
+    "version": "8.14.1-2",
+    "candidate": "8.14.1-2+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "libssl3t64",
+    "version": "3.5.1-1",
+    "candidate": "3.5.1-1+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "login",
+    "version": "1:4.16.0-2+really2.41-5",
+    "candidate": "1:4.16.0-2+really2.41-5",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "nginx",
+    "version": "1.26.3-3+deb13u1",
+    "candidate": "1.26.3-3+deb13u1",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "openssh-server",
+    "version": "1:10.0p1-7",
+    "candidate": "1:10.0p1-7",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "openssl",
+    "version": "3.5.1-1",
+    "candidate": "3.5.1-1+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "priscus-test-tool",
+    "version": "0.3.1",
+    "candidate": "0.3.1",
+    "arch": "amd64"
+  },
+  {
+    "name": "sed",
+    "version": "4.9-2",
+    "candidate": "4.9-2",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "sudo",
+    "version": "1.9.16p2-3",
+    "candidate": "1.9.16p2-3",
+    "repo": "stable",
+    "arch": "amd64"
+  },
+  {
+    "name": "systemd",
+    "version": "257.7-1",
+    "candidate": "257.7-1+deb13u1",
+    "repo": "stable-updates",
+    "arch": "amd64"
+  },
+  {
+    "name": "tzdata",
+    "version": "2025b-5",
+    "candidate": "2025c-0+deb13u1",
+    "repo": "stable-updates",
+    "arch": "all"
+  },
+  {
+    "name": "util-linux",
+    "version": "2.41-5",
+    "candidate": "2.41-5+deb13u1",
+    "repo": "stable-security",
+    "arch": "amd64"
+  },
+  {
+    "name": "vim-common",
+    "version": "2:9.1.1230-2",
+    "candidate": "2:9.1.1230-2",
+    "repo": "stable",
+    "arch": "all"
+  },
+  {
+    "name": "zlib1g",
+    "version": "1:1.3.dfsg+really1.3.1-1+b1",
+    "candidate": "1:1.3.dfsg+really1.3.1-1+b1",
+    "repo": "stable",
+    "arch": "amd64"
+  }
+]
