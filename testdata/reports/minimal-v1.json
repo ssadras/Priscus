@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "agent_version": "0.4.0",
+  "generated_at": "2026-12-06T10:15:00Z",
+  "host": {
+    "hostname": "web-01",
+    "environment": "cloud",
+    "arch": "amd64",
+    "os": { "id": "debian", "version_id": "13", "name": "Debian GNU/Linux 13 (trixie)" }
+  },
+  "sources": [],
+  "errors": []
+}

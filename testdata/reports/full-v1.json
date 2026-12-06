@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "agent_version": "0.4.0",
+  "generated_at": "2026-12-06T10:15:00Z",
+  "host": {
+    "hostname": "web-01",
+    "environment": "cloud",
+    "arch": "amd64",
+    "os": { "id": "debian", "version_id": "13", "codename": "trixie", "name": "Debian GNU/Linux 13 (trixie)" },
+    "kernel": { "running": "6.12.9-amd64", "installed": ["6.12.9-amd64", "6.12.12-amd64"] },
+    "reboot_required": true
+  },
+  "sources": [
+    {
+      "kind": "system",
+      "ecosystem": "deb",
+      "location": "/",
+      "read_from": "/var/lib/dpkg/status",
+      "channel": {
+        "repos": [{ "uri": "http://deb.debian.org/debian", "suite": "trixie-updates", "components": ["main"] }],
+        "lists_updated_at": "2026-12-06T06:02:11Z"
+      },
+      "packages": [
+        { "name": "curl", "version": "8.11.1-1", "candidate": "8.11.1-1+deb13u1", "repo": "trixie-security", "arch": "amd64" },
+        { "name": "bash", "version": "5.2.37-2", "arch": "amd64" }
+      ]
+    },
+    {
+      "kind": "app",
+      "ecosystem": "pypi",
+      "location": "/srv/blog/.venv/lib/python3.12/site-packages",
+      "app": "/srv/blog",
+      "read_from": "/srv/blog/.venv",
+      "channel": { "python": "3.12" },
+      "packages": [{ "name": "flask", "version": "3.0.2" }]
+    },
+    {
+      "kind": "container",
+      "ecosystem": "apk",
+      "location": "/",
+      "container": { "name": "wiki", "id": "4f1c0a9e7b3d", "image": "ghcr.io/acme/wiki:2.3", "runtime": "podman" },
+      "read_from": "/lib/apk/db/installed",
+      "channel": {
+        "os": { "id": "alpine", "version_id": "3.21.2", "name": "Alpine Linux v3.21" },
+        "repos": [{ "uri": "https://dl-cdn.alpinelinux.org/alpine/v3.21/main" }]
+      },
+      "packages": [{ "name": "musl", "version": "1.2.5-r8" }]
+    },
+    {
+      "kind": "app",
+      "ecosystem": "npm",
+      "location": "/srv/api",
+      "app": "/srv/api",
+      "read_from": "/srv/api/node_modules",
+      "packages": [
+        { "name": "express", "version": "4.21.2", "direct": true },
+        { "name": "body-parser", "version": "1.20.3", "direct": false }
+      ]
+    },
+    {
+      "kind": "app",
+      "ecosystem": "npm",
+      "location": "/srv/shop",
+      "app": "/srv/shop",
+      "read_from": "/srv/shop/node_modules",
+      "error": "permission denied: /srv/shop/node_modules",
+      "packages": []
+    }
+  ],
+  "errors": [
+    { "scope": "containers", "message": "no access to /run/docker.sock (need group docker)" }
+  ]
+}
