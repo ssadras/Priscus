@@ -1,5 +1,40 @@
-use super::{Drift, drift_by_position};
+use super::upstream::Upstream;
+use super::{Drift, Ecosystem, drift_by_position};
 use std::cmp::Ordering;
+
+pub struct Deb;
+
+impl Ecosystem for Deb {
+    fn id(&self) -> &'static str {
+        "deb"
+    }
+
+    fn normalize(&self, name: &str) -> String {
+        name.to_owned()
+    }
+
+    fn compare(&self, a: &str, b: &str) -> Option<Ordering> {
+        compare(a, b)
+    }
+
+    fn is_prerelease(&self, version: &str) -> bool {
+        is_prerelease(version)
+    }
+
+    fn classify(&self, installed: &str, latest: &str) -> Drift {
+        classify(installed, latest)
+    }
+
+    fn major(&self, version: &str) -> Option<(u64, u64)> {
+        let version = Version::parse(version)?;
+        let first = *numeric_components(version.upstream).first()?;
+        Some((version.epoch, first))
+    }
+
+    fn upstream(&self) -> Upstream {
+        Upstream::HostCandidate
+    }
+}
 
 struct Version<'a> {
     epoch: u64,

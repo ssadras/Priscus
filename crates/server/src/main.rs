@@ -7,6 +7,9 @@ use clap::{Parser, Subcommand};
 use priscus_server::auth::{self, Access, password};
 use priscus_server::config::{Config, LogFormat};
 use priscus_server::db::Db;
+use priscus_server::drift;
+use priscus_server::ecosystem::upstream::Http;
+use priscus_server::resolve::Resolver;
 use priscus_server::{AppState, app, health_app, now};
 use rusqlite::{OptionalExtension, named_params};
 use tokio::net::TcpListener;
@@ -178,6 +181,13 @@ fn serve(config: Config) -> anyhow::Result<()> {
         };
         info!(listen = %config.listen, public_url = %config.public_url, "serving");
         let state = AppState::new(db, config);
+        let resolver = Resolver::new(
+            state.db.clone(),
+            &state.config,
+            Http::new(&state.config.resolver.contact)?,
+        );
+        tokio::spawn(resolver.run(state.resolver_wake.clone()));
+        tokio::spawn(drift::recompute_hourly(state.db.clone()));
         if let Some(listener) = health_listener {
             tokio::spawn(axum::serve(listener, health_app(state.clone())).into_future());
         }

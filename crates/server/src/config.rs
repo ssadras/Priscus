@@ -40,7 +40,7 @@ pub struct Resolver {
     pub limits: BTreeMap<String, RegistryLimit>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RegistryLimit {
     pub rps: u32,
@@ -190,6 +190,11 @@ impl Config {
         }
         if config.digest.hour > 23 {
             bail!("digest.hour must be 0 to 23, got {}", config.digest.hour);
+        }
+        for (registry, limit) in &config.resolver.limits {
+            if limit.rps == 0 || limit.concurrency == 0 {
+                bail!("resolver.limits.{registry}: rps and concurrency must be at least 1");
+            }
         }
         if config.runtime.worker_threads == 0 {
             bail!("runtime.worker_threads must be at least 1");

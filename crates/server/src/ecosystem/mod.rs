@@ -2,6 +2,11 @@ pub mod deb;
 pub mod npm;
 pub mod pep440;
 pub mod pypi;
+pub mod upstream;
+
+use std::cmp::Ordering;
+
+use upstream::Upstream;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Drift {
@@ -10,6 +15,42 @@ pub enum Drift {
     Minor,
     Major,
     Unknown,
+}
+
+impl Drift {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Drift::Current => "current",
+            Drift::Patch => "patch",
+            Drift::Minor => "minor",
+            Drift::Major => "major",
+            Drift::Unknown => "unknown",
+        }
+    }
+}
+
+/// Everything the server knows about one ecosystem. Adding an ecosystem is one module with
+/// an implementation of this trait and one line in `ECOSYSTEMS`.
+pub trait Ecosystem: Send + Sync {
+    fn id(&self) -> &'static str;
+    fn normalize(&self, name: &str) -> String;
+    /// `None` when either version cannot be parsed.
+    fn compare(&self, a: &str, b: &str) -> Option<Ordering>;
+    fn is_prerelease(&self, version: &str) -> bool;
+    fn classify(&self, installed: &str, latest: &str) -> Drift;
+    /// Epoch and first release component: versions with the same pair share a major.
+    fn major(&self, version: &str) -> Option<(u64, u64)>;
+    fn upstream(&self) -> Upstream;
+}
+
+static ECOSYSTEMS: [&dyn Ecosystem; 3] = [&deb::Deb, &pypi::Pypi, &npm::Npm];
+
+pub fn ecosystems() -> &'static [&'static dyn Ecosystem] {
+    &ECOSYSTEMS
+}
+
+pub fn find(id: &str) -> Option<&'static dyn Ecosystem> {
+    ecosystems().iter().copied().find(|e| e.id() == id)
 }
 
 /// Drift of the first differing component: index 0 is major, 1 minor, anything later patch.

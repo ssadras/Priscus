@@ -1,6 +1,93 @@
 use super::pep440::Version;
-use super::{Drift, drift_by_position};
+use super::upstream::{BoxFuture, FetchError, Fetched, Http, Release, Upstream, unix_seconds};
+use super::{Drift, Ecosystem, drift_by_position};
+use crate::config::RegistryLimit;
+use serde::Deserialize;
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
+pub struct Pypi;
+
+impl Ecosystem for Pypi {
+    fn id(&self) -> &'static str {
+        "pypi"
+    }
+
+    fn normalize(&self, name: &str) -> String {
+        normalize(name)
+    }
+
+    fn compare(&self, a: &str, b: &str) -> Option<Ordering> {
+        compare(a, b)
+    }
+
+    fn is_prerelease(&self, version: &str) -> bool {
+        is_prerelease(version)
+    }
+
+    fn classify(&self, installed: &str, latest: &str) -> Drift {
+        classify(installed, latest)
+    }
+
+    fn major(&self, version: &str) -> Option<(u64, u64)> {
+        let version = Version::parse(version)?;
+        Some((version.epoch, *version.release.first()?))
+    }
+
+    fn upstream(&self) -> Upstream {
+        Upstream::Registry {
+            fetch,
+            limit: RegistryLimit {
+                rps: 10,
+                concurrency: 4,
+            },
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Project {
+    releases: BTreeMap<String, Vec<File>>,
+}
+
+#[derive(Deserialize)]
+struct File {
+    upload_time_iso_8601: Option<String>,
+    #[serde(default)]
+    yanked: bool,
+    requires_python: Option<String>,
+}
+
+fn fetch<'a>(
+    http: &'a Http,
+    name: &'a str,
+    etag: Option<&'a str>,
+) -> BoxFuture<'a, Result<Fetched, FetchError>> {
+    Box::pin(async move {
+        let url = format!("{}/pypi/{name}/json", http.pypi_url);
+        http.get_releases(&url, etag, compare, |project: Project| {
+            let releases = project
+                .releases
+                .into_iter()
+                // A version without files was deleted; nothing can be installed from it.
+                .filter(|(_, files)| !files.is_empty())
+                .map(|(version, files)| Release {
+                    released_at: files
+                        .iter()
+                        .filter_map(|file| unix_seconds(file.upload_time_iso_8601.as_deref()?))
+                        .min(),
+                    prerelease: is_prerelease(&version),
+                    yanked: files.iter().all(|file| file.yanked),
+                    deprecated: false,
+                    requires_python: files.into_iter().find_map(|file| file.requires_python),
+                    version,
+                })
+                .collect();
+            (releases, None)
+        })
+        .await
+    })
+}
 
 /// PEP 503 name normalization.
 pub fn normalize(name: &str) -> String {

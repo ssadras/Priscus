@@ -397,7 +397,8 @@ Validation rejects the report with 400 and a precise message when any of these f
       - **Source with `error`**: keep its existing installed rows untouched. It shows as broken with its last known packages, not as empty.
       - **Otherwise**: load the existing rows into a `HashMap<(package_id, version), row>`, upsert package identities, and diff. If a package's only version changed, record one `upgraded` or `downgraded` change; otherwise record `added` and `removed`. Update `candidate` and `repo` on unchanged rows.
    3. Sources present before but missing now are deleted (`source_removed` change), **unless** the report carries a collector-level error for that source's scope (`system`, `apps`, `containers`). A broken container runtime must not look like every container stopped.
-4. After commit: run `drift::recompute(Host)` for this host. Package IDs with no upstream data go to the resolver through a `tokio::sync::Notify`. Alert evaluation runs for the host's gaps. These steps run in a spawned task, so the agent gets `200 {"host": "<name>"}` as soon as the snapshot is stored.
+   4. Run `drift::recompute(Host)` for this host in the same transaction. It takes milliseconds, and the snapshot and its drift then always change together.
+4. After commit: package IDs with no upstream data go to the resolver through a `tokio::sync::Notify`, and alert evaluation runs for the host's gaps in a spawned task. The agent gets `200 {"host": "<name>"}` as soon as the snapshot is stored.
 
 ### 8.2 The `Ecosystem` trait (extension point)
 

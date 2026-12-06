@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "Flask",
+    "version": "3.1.3"
+  },
+  "releases": {
+    "2.0.0": [
+      {
+        "upload_time_iso_8601": "2021-05-11T21:46:04.397919Z",
+        "yanked": false,
+        "requires_python": ">=3.6"
+      },
+      {
+        "upload_time_iso_8601": "2021-05-11T21:46:07.758781Z",
+        "yanked": false,
+        "requires_python": ">=3.6"
+      }
+    ],
+    "2.3.3": [
+      {
+        "upload_time_iso_8601": "2023-08-21T19:52:33.115955Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      },
+      {
+        "upload_time_iso_8601": "2023-08-21T19:52:35.012171Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      }
+    ],
+    "3.0.0": [
+      {
+        "upload_time_iso_8601": "2023-09-30T14:36:10.961495Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      },
+      {
+        "upload_time_iso_8601": "2023-09-30T14:36:12.918335Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      }
+    ],
+    "3.0.3": [
+      {
+        "upload_time_iso_8601": "2024-04-07T19:26:08.569305Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      },
+      {
+        "upload_time_iso_8601": "2024-04-07T19:26:11.035227Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      }
+    ],
+    "3.1.0": [
+      {
+        "upload_time_iso_8601": "2024-11-13T18:24:36.135982Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      },
+      {
+        "upload_time_iso_8601": "2024-11-13T18:24:38.127413Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      }
+    ],
+    "3.1.3": [
+      {
+        "upload_time_iso_8601": "2026-02-19T05:00:56.027585Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      },
+      {
+        "upload_time_iso_8601": "2026-02-19T05:00:57.678803Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      }
+    ],
+    "3.2.0rc1": [
+      {
+        "upload_time_iso_8601": "2026-11-20T09:15:00.000000Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      }
+    ]
+  }
+}

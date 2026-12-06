@@ -42,7 +42,7 @@ impl IntoResponse for ApiError {
                 "request body too large".into(),
             ),
             ApiError::UnsupportedFormat(message) => (
-                StatusCode::UNPROCESSABLE_ENTITY,
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
                 "unsupported_format",
                 message.clone(),
             ),

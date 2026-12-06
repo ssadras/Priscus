@@ -2,7 +2,10 @@ pub mod api;
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod drift;
 pub mod ecosystem;
+pub mod ingest;
+pub mod resolve;
 
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -20,6 +23,8 @@ pub struct AppState {
     pub db: Arc<Db>,
     pub config: Arc<Config>,
     pub login_throttle: Arc<LoginThrottle>,
+    /// Wakes the resolver when a report brings packages it has no upstream data for.
+    pub resolver_wake: Arc<tokio::sync::Notify>,
 }
 
 impl AppState {
@@ -28,6 +33,7 @@ impl AppState {
             db,
             config: Arc::new(config),
             login_throttle: Arc::default(),
+            resolver_wake: Arc::default(),
         }
     }
 }

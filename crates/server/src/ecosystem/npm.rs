@@ -1,6 +1,96 @@
-use super::{Drift, drift_by_position};
+use super::upstream::{BoxFuture, FetchError, Fetched, Http, Release, Upstream, unix_seconds};
+use super::{Drift, Ecosystem, drift_by_position};
+use crate::config::RegistryLimit;
 use semver::Version;
+use serde::Deserialize;
+use serde_json::Value;
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
+pub struct Npm;
+
+impl Ecosystem for Npm {
+    fn id(&self) -> &'static str {
+        "npm"
+    }
+
+    fn normalize(&self, name: &str) -> String {
+        name.to_owned()
+    }
+
+    fn compare(&self, a: &str, b: &str) -> Option<Ordering> {
+        compare(a, b)
+    }
+
+    fn is_prerelease(&self, version: &str) -> bool {
+        is_prerelease(version)
+    }
+
+    fn classify(&self, installed: &str, latest: &str) -> Drift {
+        classify(installed, latest)
+    }
+
+    fn major(&self, version: &str) -> Option<(u64, u64)> {
+        Some((0, parse(version)?.major))
+    }
+
+    fn upstream(&self) -> Upstream {
+        Upstream::Registry {
+            fetch,
+            limit: RegistryLimit {
+                rps: 10,
+                concurrency: 4,
+            },
+        }
+    }
+}
+
+/// The few fields of a packument that matter; serde skips the rest of the document.
+#[derive(Deserialize)]
+struct Packument {
+    #[serde(rename = "dist-tags", default)]
+    dist_tags: DistTags,
+    #[serde(default)]
+    time: BTreeMap<String, String>,
+    versions: BTreeMap<String, PackageVersion>,
+}
+
+#[derive(Deserialize, Default)]
+struct DistTags {
+    latest: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct PackageVersion {
+    deprecated: Option<Value>,
+}
+
+fn fetch<'a>(
+    http: &'a Http,
+    name: &'a str,
+    etag: Option<&'a str>,
+) -> BoxFuture<'a, Result<Fetched, FetchError>> {
+    Box::pin(async move {
+        let url = format!("{}/{}", http.npm_url, name.replace('/', "%2F"));
+        http.get_releases(&url, etag, compare, |packument: Packument| {
+            let releases = packument
+                .versions
+                .into_iter()
+                .map(|(version, details)| Release {
+                    released_at: packument.time.get(&version).and_then(|t| unix_seconds(t)),
+                    prerelease: is_prerelease(&version),
+                    yanked: false,
+                    // An empty message is how npm un-deprecates a version.
+                    deprecated: matches!(details.deprecated, Some(Value::String(m)) if !m.is_empty()),
+                    requires_python: None,
+                    version,
+                })
+                .collect();
+            (releases, packument.dist_tags.latest)
+        })
+        .await
+    })
+}
 
 /// npm tolerates a leading `v` or `=`; everything else semver rejects stays unparsed.
 fn parse(text: &str) -> Option<Version> {
