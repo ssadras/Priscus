@@ -20,10 +20,6 @@ pub struct Root {
     has_openat2: bool,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "read by the app and container collectors")
-)]
 pub struct Entry {
     pub name: OsString,
     pub is_dir: bool,
@@ -79,7 +75,6 @@ impl Root {
         Ok(text)
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "used by the app collectors"))]
     pub fn read_dir(&self, path: &Path) -> io::Result<Vec<Entry>> {
         let mut entries = Vec::new();
         for entry in Dir::new(self.open(path)?)? {

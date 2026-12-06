@@ -1,0 +1,72 @@
+[
+  {
+    "kind": "app",
+    "ecosystem": "npm",
+    "location": "/npm",
+    "app": "/npm",
+    "read_from": "/npm/node_modules",
+    "channel": {},
+    "packages": [
+      {
+        "name": "@sindresorhus/is",
+        "version": "4.6.0",
+        "direct": true
+      },
+      {
+        "name": "debug",
+        "version": "2.6.9",
+        "direct": true
+      },
+      {
+        "name": "mime",
+        "version": "1.6.0",
+        "direct": true
+      },
+      {
+        "name": "ms",
+        "version": "2.0.0",
+        "direct": true
+      },
+      {
+        "name": "ms",
+        "version": "2.1.3",
+        "direct": true
+      },
+      {
+        "name": "util",
+        "version": "0.1.0",
+        "direct": true
+      }
+    ]
+  },
+  {
+    "kind": "app",
+    "ecosystem": "npm",
+    "location": "/pnpm",
+    "app": "/pnpm",
+    "read_from": "/pnpm/node_modules",
+    "channel": {},
+    "packages": [
+      {
+        "name": "@sindresorhus/is",
+        "version": "4.6.0",
+        "direct": true
+      },
+      {
+        "name": "debug",
+        "version": "4.3.4",
+        "direct": true
+      },
+      {
+        "name": "mime",
+        "version": "1.6.0",
+        "direct": true
+      },
+      {
+        "name": "ms",
+        "version": "2.1.2",
+        "direct": false
+      }
+    ]
+  }
+]

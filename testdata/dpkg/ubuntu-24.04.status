@@ -1,0 +1,961 @@
+Package: adduser
+Status: install ok installed
+Priority: important
+Section: admin
+Installed-Size: 452
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: all
+Multi-Arch: foreign
+Version: 3.137ubuntu1
+Depends: passwd
+Suggests: liblocale-gettext-perl, perl, cron, quota, ecryptfs-utils (>= 67-1)
+Conffiles:
+ /etc/adduser.conf 4869da5f5f508dfbc341342a272c36c8
+ /etc/deluser.conf 11a06baf8245fd8d690b99024d228c1f
+Description: add and remove users and groups
+ This package includes the 'adduser' and 'deluser' commands for creating
+ and removing users.
+ .
+  - 'adduser' creates new users and groups and adds existing users to
+    existing groups;
+  - 'deluser' removes users and groups and removes users from a given
+    group.
+ .
+ Adding users with 'adduser' is much easier than adding them manually.
+ 'Adduser' will choose UID and GID values that conform to Debian policy,
+ create a home directory, copy skeletal user configuration, and
+ automate setting initial values for the user's password, real name
+ and so on.
+ .
+ 'Deluser' can back up and remove users' home directories
+ and mail spool or all the files they own on the system.
+ .
+ A custom script can be executed after each of the commands.
+ .
+ 'Adduser' and 'Deluser' are intended to be used by the local
+ administrator in lieu of the tools from the 'useradd' suite, and
+ they provide support for easy use from Debian package maintainer
+ scripts, functioning as kind of a policy layer to make those scripts
+ easier and more stable to write and maintain.
+Original-Maintainer: Debian Adduser Developers <adduser@packages.debian.org>
+
+Package: clang
+Status: install ok installed
+Priority: optional
+Section: devel
+Installed-Size: 20
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Source: llvm-defaults (0.59~exp2)
+Version: 1:18.0-59~exp2
+Replaces: clang (<< 3.2-1~exp2), clang-3.2, clang-3.3, clang-3.4 (<< 1:3.4.2-7~exp1), clang-3.5 (<< 1:3.5~+rc1-3~exp1)
+Depends: clang-18 (>= 18~)
+Breaks: clang-3.2, clang-3.3, clang-3.4 (<< 1:3.4.2-7~exp1), clang-3.5 (<< 1:3.5~+rc1-3~exp1)
+Description: C, C++ and Objective-C compiler (LLVM based), clang binary
+ Clang project is a C, C++, Objective C and Objective C++ front-end
+ for the LLVM compiler. Its goal is to offer a replacement to the GNU Compiler
+ Collection (GCC).
+ .
+ Clang implements all of the ISO C++ 1998, 11, 14 and 17 standards and also
+ provides most of the support of C++20.
+ .
+ This is a dependency package providing the default clang compiler.
+Original-Maintainer: LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>
+
+Package: dbus-system-bus-common
+Status: install ok installed
+Priority: optional
+Section: admin
+Installed-Size: 120
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: all
+Multi-Arch: foreign
+Source: dbus
+Version: 1.14.10-4ubuntu4.1
+Replaces: dbus (<< 1.13.18-2~)
+Depends: adduser
+Breaks: dbus (<< 1.13.18-2~)
+Description: simple interprocess messaging system (system bus configuration)
+ D-Bus is a message bus, used for sending messages between applications.
+ Conceptually, it fits somewhere in between raw sockets and CORBA in
+ terms of complexity.
+ .
+ This package contains the configuration files defining the behaviour of
+ the D-Bus system bus, used for system services such as networking and
+ storage management services. It is also responsible for creating the
+ 'messagebus' system user account used to run the system bus.
+ These are used by the reference implementation in the dbus package,
+ and by the reimplementation in the dbus-broker package.
+ .
+ To provide a complete D-Bus system bus, install one of the packages
+ that implement the dbus-system-bus virtual package, such as dbus.
+ The recommended implementation is indicated by the default-dbus-system-bus
+ virtual package.
+Homepage: https://dbus.freedesktop.org/
+Original-Maintainer: Utopia Maintenance Team <pkg-utopia-maintainers@lists.alioth.debian.org>
+
+Package: fonts-crosextra-caladea
+Status: install ok installed
+Priority: optional
+Section: fonts
+Installed-Size: 347
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: all
+Multi-Arch: foreign
+Version: 20200211-2
+Suggests: fonts-crosextra-carlito
+Description: Serif font metric-compatible with the Cambria font
+ Caladea is metric-compatible with the Cambria font. This font is a serif
+ typeface family based on Huerta Tipográfica’s Cambo.
+Original-Maintainer: Debian Fonts Task Force <pkg-fonts-devel@lists.alioth.debian.org>
+Homepage: https://github.com/huertatipografica/Caladea
+
+Package: gcc-13-base
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 113
+Maintainer: Ubuntu Core developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: gcc-13
+Version: 13.3.0-6ubuntu2~24.04.1
+Breaks: gnat (<< 7)
+Description: GCC, the GNU Compiler Collection (base package)
+ This package contains files common to all languages and libraries
+ contained in the GNU Compiler Collection (GCC).
+Homepage: http://gcc.gnu.org/
+Original-Maintainer: Debian GCC Maintainers <debian-gcc@lists.debian.org>
+
+Package: gzip
+Essential: yes
+Status: install ok installed
+Priority: required
+Section: utils
+Installed-Size: 244
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Version: 1.12-1ubuntu3.2
+Depends: dpkg (>= 1.15.4) | install-info
+Pre-Depends: libc6 (>= 2.38)
+Suggests: less
+Conflicts: zutils (<< 1.12-3.1~)
+Description: GNU compression utilities
+ This package provides the standard GNU file compression utilities, which
+ are also the default compression tools for Debian.  They typically operate
+ on files with names ending in '.gz', but can also decompress files ending
+ in '.Z' created with 'compress'.
+Homepage: https://www.gnu.org/software/gzip/
+Original-Maintainer: Milan Kupcevic <milan@debian.org>
+
+Package: libapt-pkg6.0t64
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 3250
+Maintainer: APT Development Team <deity@lists.debian.org>
+Architecture: amd64
+Multi-Arch: same
+Source: apt
+Version: 2.8.4ubuntu0.1
+Replaces: libapt-pkg6.0
+Provides: libapt-pkg (= 2.8.4ubuntu0.1), libapt-pkg6.0 (= 2.8.4ubuntu0.1)
+Depends: libbz2-1.0, libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libgcrypt20 (>= 1.10.0), liblz4-1 (>= 0.0~r127), liblzma5 (>= 5.1.1alpha+20120614), libstdc++6 (>= 13.1), libsystemd0 (>= 221), libudev1 (>= 183), libxxhash0 (>= 0.7.1), libzstd1 (>= 1.5.5), zlib1g (>= 1:1.2.2.3)
+Recommends: apt (>= 2.8.4ubuntu0.1)
+Breaks: appstream (<< 0.9.0-3~), apt (<< 1.6~), aptitude (<< 0.8.9), dpkg (<< 1.20.8), libapt-inst1.5 (<< 0.9.9~), libapt-pkg6.0 (<< 2.8.4ubuntu0.1)
+Conflicts: libnettle8 (<< 3.9.1-2.2~)
+Description: package management runtime library
+ This library provides the common functionality for searching and
+ managing packages as well as information about packages.
+ Higher-level package managers can depend upon this library.
+ .
+ This includes:
+  * retrieval of information about packages from multiple sources
+  * retrieval of packages and all dependent packages
+    needed to satisfy a request either through an internal
+    solver or by interfacing with an external one
+  * authenticating the sources and validating the retrieved data
+  * installation and removal of packages in the system
+  * providing different transports to retrieve data over cdrom, ftp,
+    http(s), rsh as well as an interface to add more transports like
+    tor+http(s) (apt-transport-tor).
+
+Package: libavdevice60
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 270
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: ffmpeg
+Version: 7:6.1.1-3ubuntu5
+Depends: libasound2t64 (>= 1.0.16), libavc1394-0 (>= 0.5.3), libavcodec60 (>= 7:6.0), libavfilter9 (>= 7:6.0), libavformat60 (= 7:6.1.1-3ubuntu5), libavutil58 (= 7:6.1.1-3ubuntu5), libc6 (>= 2.34), libcaca0 (>= 0.99.beta20), libcdio-cdda2t64 (>= 10.2+2.0.0), libcdio-paranoia2t64 (>= 10.2+2.0.0), libdc1394-25 (>= 2.2.6), libdrm2 (>= 2.4.101), libgl1, libiec61883-0 (>= 1.2.0), libjack-jackd2-0 (>= 1.9.10+20150825) | libjack-0.125, libopenal1 (>= 1.14), libpulse0 (>= 0.99.1), libraw1394-11 (>= 2.1.2), libsdl2-2.0-0 (>= 2.0.12), libx11-6, libxcb-shape0, libxcb-shm0, libxcb-xfixes0, libxcb1, libxext6, libxv1
+Description: FFmpeg library for handling input and output devices - runtime files
+ FFmpeg is the leading multimedia framework, able to decode, encode, transcode,
+ mux, demux, stream, filter and play pretty much anything that humans and
+ machines have created. It supports the most obscure ancient formats up to the
+ cutting edge.
+ .
+ This library provides a generic framework for grabbing from and rendering to
+ many common multimedia input/output devices, and supports several input and
+ output devices, including Video4Linux2, VfW, DShow, and ALSA.
+ .
+ This package contains the runtime files.
+Homepage: https://ffmpeg.org/
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libc6
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 13433
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: glibc
+Version: 2.39-0ubuntu8.12
+Replaces: libc6-amd64
+Depends: libgcc-s1
+Recommends: libidn2-0 (>= 2.0.5~)
+Suggests: glibc-doc, debconf | debconf-2.0, locales, libnss-nis, libnss-nisplus
+Breaks: chrony (<< 4.2-3~), cyrus-imapd (<< 3.6.1-2ubuntu1), fakechroot (<< 2.19-3.5), firefox (<< 91~), firefox-esr (<< 91~), gnumach-image-1.8-486 (<< 2:1.8+git20210923~), gnumach-image-1.8-486-dbg (<< 2:1.8+git20210923~), gnumach-image-1.8-xen-486 (<< 2:1.8+git20210923~), gnumach-image-1.8-xen-486-dbg (<< 2:1.8+git20210923~), hurd (<< 1:0.9.git20220301-2), locales (<< 2.39), locales-all (<< 2.39), nscd (<< 2.39), python3-iptables (<< 1.0.0-2), scipy (<< 1.10.1-10build1), tinydns (<< 1:1.05-14), valgrind (<< 1:3.19.0-1~)
+Conffiles:
+ /etc/ld.so.conf.d/x86_64-linux-gnu.conf d4e7a7b88a71b5ffd9e2644e71a0cfab
+Description: GNU C Library: Shared libraries
+ Contains the standard libraries that are used by nearly all programs on
+ the system. This package includes shared versions of the standard C library
+ and the standard math library, as well as many others.
+Homepage: https://www.gnu.org/software/libc/libc.html
+Original-Maintainer: GNU Libc Maintainers <debian-glibc@lists.debian.org>
+Original-Vcs-Browser: https://salsa.debian.org/glibc-team/glibc
+Original-Vcs-Git: https://salsa.debian.org/glibc-team/glibc.git
+
+Package: libclang-cpp18
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 63335
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Source: llvm-toolchain-18
+Version: 1:18.1.3-1ubuntu1
+Depends: libc6 (>= 2.38), libllvm18 (= 1:18.1.3-1ubuntu1), libstdc++6 (>= 12)
+Description: C++ interface to the Clang library
+ Clang project is a C, C++, Objective C and Objective C++ front-end
+ based on the LLVM compiler. Its goal is to offer a replacement to the
+ GNU Compiler Collection (GCC).
+ .
+ Clang implements all of the ISO C++ 1998, 11, 14 and 17 standards and also
+ provides most of the support of C++20.
+ .
+ This package contains the Clang C++ library.
+ .
+ The C++ Interface to Clang provides an API that exposes
+ facilities for parsing source code into an abstract syntax tree (AST),
+ loading already-parsed ASTs, traversing the AST, associating physical source
+ locations with elements within the AST, and other facilities that support
+ Clang-based development tools.
+Homepage: https://www.llvm.org/
+Original-Maintainer: LLVM Packaging Team <pkg-llvm-team@lists.alioth.debian.org>
+
+Package: libdbus-1-3
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 442
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: dbus
+Version: 1.14.10-4ubuntu4.1
+Depends: libc6 (>= 2.38), libsystemd0
+Recommends: dbus
+Description: simple interprocess messaging system (library)
+ D-Bus is a message bus, used for sending messages between applications.
+ Conceptually, it fits somewhere in between raw sockets and CORBA in
+ terms of complexity.
+ .
+ D-Bus supports broadcast messages, asynchronous messages (thus
+ decreasing latency), authentication, and more. It is designed to be
+ low-overhead; messages are sent using a binary protocol, not using
+ XML. D-Bus also supports a method call mapping for its messages, but
+ it is not required; this makes using the system quite simple.
+ .
+ It comes with several bindings, including GLib, Python, Qt and Java.
+ .
+ The message bus daemon can be found in the dbus-daemon package.
+Homepage: https://dbus.freedesktop.org/
+Original-Maintainer: Utopia Maintenance Team <pkg-utopia-maintainers@lists.alioth.debian.org>
+
+Package: libepubgen-0.1-1
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 384
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: libepubgen
+Version: 0.1.1-1ubuntu6
+Depends: libc6 (>= 2.32), libgcc-s1 (>= 3.3.1), librevenge-0.0-0, libstdc++6 (>= 11)
+Description: EPUB generator library
+ is a library for generating EPUB documents. It is directly
+ pluggable into import filters based on librevenge.
+Homepage: http://libepubgen.sourceforge.net
+Original-Maintainer: Debian LibreOffice Maintainers <debian-openoffice@lists.debian.org>
+
+Package: libfreetype-dev
+Status: install ok installed
+Priority: optional
+Section: libdevel
+Installed-Size: 2066
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: freetype
+Version: 2.13.2+dfsg-1ubuntu0.2
+Replaces: libfreetype6-dev (<< 2.10.1)
+Provides: libfreetype6-dev (= 2.13.2+dfsg-1ubuntu0.2)
+Depends: libfreetype6 (= 2.13.2+dfsg-1ubuntu0.2), libbrotli-dev, libbz2-dev, libc6-dev | libc-dev, libpng-dev, zlib1g-dev | libz-dev
+Suggests: freetype2-doc (= 2.13.2+dfsg-1ubuntu0.2)
+Breaks: libfreetype6-dev (<< 2.10.1)
+Description: FreeType 2 font engine, development files
+ The FreeType project is a team of volunteers who develop free,
+ portable and high-quality software solutions for digital typography.
+ They specifically target embedded systems and focus on providing small,
+ efficient and ubiquitous products.
+ .
+ This package contains all of the supplementary files you need to develop your
+ own programs using the FreeType 2 library.
+Homepage: https://freetype.org
+Original-Maintainer: Hugh McMaster <hmc@debian.org>
+
+Package: libglib2.0-0t64
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 4195
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: glib2.0
+Version: 2.80.0-6ubuntu3.10
+Replaces: libglib2.0-0 (<< 2.80.0-6ubuntu3~)
+Provides: libgio-2.0-0 (= 2.80.0-6ubuntu3.10), libglib-2.0-0 (= 2.80.0-6ubuntu3.10), libglib2.0-0 (= 2.80.0-6ubuntu3.10), libgmodule-2.0-0 (= 2.80.0-6ubuntu3.10), libgobject-2.0-0 (= 2.80.0-6ubuntu3.10), libgthread-2.0-0 (= 2.80.0-6ubuntu3.10)
+Depends: libc6 (>= 2.38), libffi8 (>= 3.4), libmount1 (>= 2.26.2), libpcre2-8-0 (>= 10.22), libselinux1 (>= 3.1~), zlib1g (>= 1:1.2.2)
+Recommends: libglib2.0-data, shared-mime-info, xdg-user-dirs
+Suggests: low-memory-monitor
+Breaks: glib-networking-tests (<< 2.70.0~), gnome-keyring (<< 40.0-3~), gnome-shell (<< 46.0-0ubuntu5.1~), libedataserver-1.2-26 (<< 3.44.3-2~), libgladeui-2-6 (<< 3.22.2), libglib2.0-0 (<< 2.80.0-6ubuntu3~), libsoup2.4-tests (<< 2.72.0-3~)
+Description: GLib library of C routines
+ GLib is a library containing many useful C routines for things such
+ as trees, hashes, lists, and strings.  It is a useful general-purpose
+ C library used by projects such as GTK+, GIMP, and GNOME.
+ .
+ This package contains the shared libraries.
+Homepage: https://wiki.gnome.org/Projects/GLib
+Original-Maintainer: Debian GNOME Maintainers <pkg-gnome-maintainers@lists.alioth.debian.org>
+
+Package: libgstreamer1.0-0
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 3488
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: gstreamer1.0
+Version: 1.24.2-1ubuntu0.2
+Depends: libc6 (>= 2.38), libcap2 (>= 1:2.10), libdw1t64 (>= 0.126), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.79.0), libunwind8, libcap2-bin
+Suggests: gstreamer1.0-tools
+Description: Core GStreamer libraries and elements
+ GStreamer is a streaming media framework, based on graphs of filters
+ which operate on media data.  Applications using this library can do
+ anything from real-time sound processing to playing videos, and just
+ about anything else media-related.  Its plugin-based architecture means
+ that new data types or processing capabilities can be added simply by
+ installing new plug-ins.
+ .
+ This package contains the core library and elements.
+Homepage: https://gstreamer.freedesktop.org
+Original-Maintainer: Maintainers of GStreamer packages <gstreamer1.0@packages.debian.org>
+
+Package: libip6tc2
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 67
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: iptables
+Version: 1.8.10-3ubuntu2
+Depends: libc6 (>= 2.4)
+Description: netfilter libip6tc library
+ The iptables/xtables framework has been replaced by nftables. You should
+ consider migrating now.
+ .
+ This package contains the user-space iptables (IPv6) C library from the
+ Netfilter xtables framework.
+ .
+ iptables IPv6 ruleset ADT and kernel interface.
+ .
+ This library has been considered private for years (and still is), in the
+ sense of changing symbols and backward compatibility not guaranteed.
+Homepage: https://www.netfilter.org/
+Original-Maintainer: Debian Netfilter Packaging Team <pkg-netfilter-team@lists.alioth.debian.org>
+
+Package: libkrb5-3
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 1015
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: krb5
+Version: 1.20.1-6ubuntu2.10
+Depends: libkrb5support0 (= 1.20.1-6ubuntu2.10), libc6 (>= 2.38), libcom-err2 (>= 1.43.9), libk5crypto3 (>= 1.20), libkeyutils1 (>= 1.5.9), libssl3t64 (>= 3.0.0)
+Recommends: krb5-locales
+Suggests: krb5-doc, krb5-user
+Breaks: libapache2-mod-auth-kerb (<= 5.4-2.4), libsmbclient (<= 2:3.6.1-2), sssd (<= 1.2.1-4.3)
+Description: MIT Kerberos runtime libraries
+ Kerberos is a system for authenticating users and services on a network.
+ Kerberos is a trusted third-party service.  That means that there is a
+ third party (the Kerberos server) that is trusted by all the entities on
+ the network (users and services, usually called "principals").
+ .
+ This is the MIT reference implementation of Kerberos V5.
+ .
+ This package contains the runtime library for the main Kerberos v5 API
+ used by applications and Kerberos clients.
+Homepage: https://web.mit.edu/kerberos/
+Original-Maintainer: Sam Hartman <hartmans@debian.org>
+
+Package: liblzma5
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 379
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: xz-utils
+Version: 5.6.1+really5.4.5-1ubuntu0.4
+Depends: libc6 (>= 2.34)
+Breaks: liblzma2 (<< 5.1.1alpha+20110809-3~)
+Description: XZ-format compression library
+ XZ is the successor to the Lempel-Ziv/Markov-chain Algorithm
+ compression format, which provides memory-hungry but powerful
+ compression (often better than bzip2) and fast, easy decompression.
+ .
+ The native format of liblzma is XZ; it also supports raw (headerless)
+ streams and the older LZMA format used by lzma. (For 7-Zip's related
+ format, use the p7zip package instead.)
+Homepage: https://tukaani.org/xz/
+Original-Maintainer: Jonathan Nieder <jrnieder@gmail.com>
+
+Package: libncurses-dev
+Status: install ok installed
+Priority: optional
+Section: libdevel
+Installed-Size: 2360
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: ncurses
+Version: 6.4+20240113-1ubuntu2.2
+Replaces: ncurses-dev
+Provides: libncurses5-dev (= 6.4+20240113-1ubuntu2.2), libncursesw5-dev (= 6.4+20240113-1ubuntu2.2), libtinfo-dev (= 6.4+20240113-1ubuntu2.2), ncurses-dev
+Depends: libtinfo6 (= 6.4+20240113-1ubuntu2.2), libncurses6 (= 6.4+20240113-1ubuntu2.2), libncursesw6 (= 6.4+20240113-1ubuntu2.2), libc6-dev | libc-dev
+Suggests: ncurses-doc
+Conflicts: ncurses-dev
+Description: developer's libraries for ncurses
+ The ncurses library routines are a terminal-independent method of
+ updating character screens with reasonable optimization.
+ .
+ This package contains the header files, static libraries
+ and symbolic links that developers using ncurses will need.
+Homepage: https://invisible-island.net/ncurses/
+Original-Maintainer: Ncurses Maintainers <ncurses@packages.debian.org>
+
+Package: libopenal1
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 1196
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: openal-soft
+Version: 1:1.23.1-4build1
+Depends: libopenal-data (= 1:1.23.1-4build1), libc6 (>= 2.38), libgcc-s1 (>= 4.0), libsndio7.0 (>= 1.8.1), libstdc++6 (>= 6)
+Recommends: libasound2t64 (>= 1.0.16), libpulse0 (>= 0.99.1)
+Suggests: libportaudio2 (>= 19+svn20101113)
+Description: Software implementation of the OpenAL audio API (shared library)
+ OpenAL, the Open Audio Library, is a joint effort to create an open,
+ vendor-neutral, cross-platform API for interactive, primarily spatialized
+ audio. OpenAL's primary audience are application developers and desktop
+ users that rely on portable standards like OpenGL, for games and other
+ multimedia applications.
+ .
+ This library is meant as a compatible update/replacement to the OpenAL Sample
+ Implementation (the SI). The SI has been unmaintained for quite a while, and
+ would require a lot of work to clean up. This is a fork the old Windows version
+ to attempt an accelerated ALSA version of an OpenAL implementation.
+ .
+ OpenAL Soft supports mono, stereo, 4-channel, 5.1, 6.1, and 7.1 output, as
+ opposed to the SI's 4-channel max (though it did have some provisions for 6
+ channel, this was not 5.1, and was seemingly a "late" addition). OpenAL Soft
+ does not support the Vorbis and MP3 extensions, however those were considered
+ deprecated even in the SI. It does, though, support some of the newer
+ extensions like AL_EXT_FLOAT32 and AL_EXT_MCFORMATS for multi-channel and
+ floating-point formats, as well as ALC_EXT_EFX for environmental audio effects,
+ and others.
+ .
+ This package installs the OpenAL Soft shared library.
+Homepage: https://github.com/kcat/openal-soft
+Original-Maintainer: Debian Games Team <pkg-games-devel@lists.alioth.debian.org>
+
+Package: libpcre2-16-0
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 583
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: pcre2
+Version: 10.42-4ubuntu2.2
+Depends: libc6 (>= 2.34)
+Description: New Perl Compatible Regular Expression Library - 16 bit runtime files
+ This is PCRE2, the new implementation of PCRE, a library of functions
+ to support regular expressions whose syntax and semantics are as
+ close as possible to those of the Perl 5 language. New projects
+ should use this library in preference to the older library,
+ confusingly called pcre3 in Debian.
+ .
+ This package contains the 16 bit runtime library, which operates on
+ UTF-16 input.
+Homepage: https://pcre.org/
+Original-Maintainer: Matthew Vernon <matthew@debian.org>
+
+Package: libpq5
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 440
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: postgresql-16
+Version: 16.15-0ubuntu0.24.04.1
+Depends: libc6 (>= 2.38), libgssapi-krb5-2 (>= 1.17), libldap2 (>= 2.6.2), libssl3t64 (>= 3.0.0)
+Description: PostgreSQL C client library
+ libpq is a C library that enables user programs to communicate with
+ the PostgreSQL database server.  The server can be on another machine
+ and accessed through TCP/IP.  This version of libpq is compatible
+ with servers from PostgreSQL 8.2 or later.
+ .
+ This package contains the run-time library, needed by packages using
+ libpq.
+ .
+ PostgreSQL is an object-relational SQL database management system.
+Homepage: http://www.postgresql.org/
+Original-Maintainer: Debian PostgreSQL Maintainers <team+postgresql@tracker.debian.org>
+
+Package: libraqm0
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 47
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: raqm
+Version: 0.10.1-1build1
+Depends: libc6 (>= 2.14), libfreetype6 (>= 2.11.0), libfribidi0 (>= 1.0.0), libharfbuzz0b (>= 5.2)
+Description: Library for complex text layout
+ Raqm is a small library to provide convenience functions for complex text
+ layout. It currently provides bidirectional text support (using FriBiDi),
+ shaping (using HarfBuzz), with proper script itemization.
+ .
+ This package contains the shared libraries.
+Homepage: https://github.com/HOST-Oman/libraqm
+Original-Maintainer: أحمد المحمودي (Ahmed El-Mahmoudy) <aelmahmoudy@users.sourceforge.net>
+
+Package: librevenge-0.0-0
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 735
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: librevenge
+Version: 0.0.5-3build1
+Depends: libc6 (>= 2.33), libgcc-s1 (>= 3.3.1), libstdc++6 (>= 13.1), zlib1g (>= 1:1.1.4)
+Description: Base Library for writing document interface filters
+ librevenge is a base library for writing document import filters. It has
+ interfaces for text documents, vector graphics, spreadsheets and presentations.
+Homepage: http://sourceforge.net/p/libwpd/wiki/librevenge/
+Original-Maintainer: Debian LibreOffice Maintainers <debian-openoffice@lists.debian.org>
+
+Package: libsframe1
+Status: install ok installed
+Priority: optional
+Section: devel
+Installed-Size: 128
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: binutils
+Version: 2.42-4ubuntu2.10
+Depends: libc6 (>= 2.14)
+Description: Library to handle the SFrame format (runtime library)
+ SFrame stands for Simple Frame format.  SFrame format keeps track
+ of the minimal necessary information needed for generating stack traces.
+ .
+ This package includes the libsframe shared library.
+Homepage: https://www.gnu.org/software/binutils/
+Original-Maintainer: Matthias Klose <doko@debian.org>
+
+Package: libsrt1.5-gnutls
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 820
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: srt
+Version: 1.5.3-1build2
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libgnutls30 (>= 3.7.0), libnettle8, libstdc++6 (>= 13.1)
+Description: Secure Reliable Transport UDP streaming library (GnuTLS flavour)
+ SRT is a latency-aware UDP transport mechanism optimized for video streams.
+ It detects and compensates for jitter and bandwidth fluctuations due to
+ network congestion. It mitigates packet loss and supports AES encryption.
+ .
+ SSL support is provided by GnuTLS.
+Homepage: https://github.com/Haivision/srt
+Original-Maintainer: Florian Ernst <florian@debian.org>
+
+Package: libtinfo6
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 556
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: ncurses
+Version: 6.4+20240113-1ubuntu2.2
+Depends: libc6 (>= 2.34)
+Breaks: tmux (<< 3.3a-4)
+Description: shared low-level terminfo library for terminal handling
+ The ncurses library routines are a terminal-independent method of
+ updating character screens with reasonable optimization.
+ .
+ This package contains the shared low-level terminfo library.
+Homepage: https://invisible-island.net/ncurses/
+Original-Maintainer: Ncurses Maintainers <ncurses@packages.debian.org>
+
+Package: libva-drm2
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 45
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: libva
+Version: 2.20.0-2ubuntu0.2
+Depends: libc6 (>= 2.34), libdrm2 (>= 2.4.60), libva2 (>= 2.20.0), libva2 (<< 2.20.0.1)
+Description: Video Acceleration (VA) API for Linux -- DRM runtime
+ Video Acceleration API (VA API) is a library ("libVA") and API specification
+ which enables and provides access to graphics hardware (GPU) acceleration for
+ video processing on Linux and UNIX based operating systems. Accelerated
+ processing includes video decoding, video encoding, subpicture blending and
+ rendering. The specification was originally designed by Intel for its GMA
+ (Graphics Media Accelerator) series of GPU hardware, the API is however not
+ limited to GPUs or Intel specific hardware, as other hardware and manufacturers
+ can also freely use this API for hardware accelerated video decoding.
+ .
+ This package provides the libva-drm library.
+Homepage: https://github.com/intel/libva
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: libwps-0.4-4
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 1975
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: libwps
+Version: 0.4.14-2build1
+Depends: libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), librevenge-0.0-0, libstdc++6 (>= 13.1)
+Description: Works text file format import filter library (shared library)
+ libwps is a library (for use by word processors, for example) for importing the
+ Microsoft Works word processor file format. As of November 2006, the project
+ is new, but it imports Works format versions 2, 3, 4, and 8 with some
+ formatting. Support for Works formats version 2000 (aka 5) is coming soon.
+ .
+ This package contains the shared library.
+Homepage: https://sourceforge.net/projects/libwps/
+Original-Maintainer: Debian LibreOffice Maintainers <debian-openoffice@lists.debian.org>
+
+Package: libxcb1
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 196
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: libxcb
+Version: 1.15-1ubuntu2
+Depends: libc6 (>= 2.38), libxau6 (>= 1:1.0.9), libxdmcp6
+Breaks: alsa-utils (<< 1.0.24.2-5)
+Description: X C Binding
+ This package contains the library files needed to run software using libxcb,
+ the X C Binding.
+ .
+ The XCB library provides an interface to the X Window System protocol,
+ designed to replace the Xlib interface.  XCB provides several advantages over
+ Xlib:
+ .
+  * Size: small library and lower memory footprint
+  * Latency hiding: batch several requests and wait for the replies later
+  * Direct protocol access: one-to-one mapping between interface and protocol
+  * Thread support: access XCB from multiple threads, with no explicit locking
+  * Easy creation of new extensions: automatically generates interface from
+    machine-parsable protocol descriptions
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+Homepage: https://xcb.freedesktop.org
+
+Package: libxmu6
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 125
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: libxmu
+Version: 2:1.1.3-3build2
+Depends: libc6 (>= 2.14), libx11-6, libxext6, libxt6
+Description: X11 miscellaneous utility library
+ libXmu provides a set of miscellaneous utility convenience functions for X
+ libraries to use.  libXmuu is a lighter-weight version that does not depend
+ on libXt or libXext; for more information, see libxmuu1.
+ .
+ More information about X.Org can be found at:
+ <URL:http://www.X.org>
+ .
+ This module can be found at
+ git://anongit.freedesktop.org/git/xorg/lib/libXmu
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>
+
+Package: libzix-0-0
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 71
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: zix
+Version: 0.4.2-2build1
+Depends: libc6 (>= 2.34)
+Description: library of portability wrappers and data structures (shared library)
+ Zix provides a lightweight library of portability wrappers and data
+ structures. Components of Zix include bump allocator, B-tree, hash table, and
+ binary tree implementations. The wrappers include filesystem and threading
+ abstractions.
+ .
+ This package provides the shared library.
+Homepage: https://gitlab.com/drobilla/zix
+Original-Maintainer: Debian Multimedia Maintainers <debian-multimedia@lists.debian.org>
+
+Package: lto-disabled-list
+Status: install ok installed
+Priority: optional
+Section: devel
+Installed-Size: 41
+Maintainer: Matthias Klose <doko@ubuntu.com>
+Architecture: all
+Version: 47
+Description: list of packages not to build with LTO
+ A list of source packages not to build with link time
+ optimization (LTO).
+ .
+ Entries in this list should have a bug report filed with
+ the (user) tag 'lto'.
+
+Package: packagekit
+Status: install ok installed
+Priority: optional
+Section: admin
+Installed-Size: 1556
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: foreign
+Version: 1.2.8-2ubuntu1.5
+Depends: libglib2.0-bin, polkitd, init-system-helpers (>= 1.52), libappstream5 (>= 1.0.0), libapt-pkg6.0t64 (>= 1.9.2), libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libglib2.0-0t64 (>= 2.79.0), libgstreamer1.0-0 (>= 1.0.0), libpackagekit-glib2-18 (>= 1.2.4), libpolkit-gobject-1-0 (>= 0.99), libsqlite3-0 (>= 3.5.9), libstdc++6 (>= 13.1), libsystemd0 (>= 214)
+Recommends: appstream, packagekit-tools, systemd
+Breaks: plymouth (<< 0.9.5)
+Conffiles:
+ /etc/dbus-1/system.d/org.freedesktop.PackageKit.conf newconffile remove-on-upgrade
+ /etc/PackageKit/PackageKit.conf 71da11578968301072133d233e91cd1e
+ /etc/PackageKit/Vendor.conf ea3d03c3310b5470d0273659815c312d
+ /etc/apt/apt.conf.d/20packagekit edd8462c9bfc2c453caa7d8650af0487
+Description: Provides a package management service
+ PackageKit allows performing simple software management tasks over a DBus
+ interface e.g. refreshing the cache, updating, installing and removing
+ software packages or searching for multimedia codecs and file handlers.
+ .
+ The work is done by backends which make use of the package manager shipped by
+ the corresponding distribution. PackageKit is not meant to replace
+ advanced tools like Synaptic.
+ .
+ Its main benefits are:
+  - Unified developer and user interface on many distributions
+  - Fine-grained permission control via PolicyKit
+  - On-demand installation of missing system components
+Homepage: https://www.freedesktop.org/software/PackageKit/
+Original-Maintainer: Matthias Klumpp <mak@debian.org>
+
+Package: php8.3-redis
+Status: install ok installed
+Priority: optional
+Section: php
+Installed-Size: 644
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Source: php-redis
+Version: 5.3.7+4.3.0-3ubuntu1
+Replaces: php-redis (<< 5.3.7+4.3.0-3ubuntu1~)
+Provides: php-redis
+Depends: php8.3-common, php8.3-igbinary, phpapi-20230831, libc6 (>= 2.38), liblz4-1 (>= 0.0~r130), libzstd1 (>= 1.5.5)
+Pre-Depends: php-common (>= 2:69~)
+Suggests: redis-server
+Breaks: php-redis (<< 5.3.7+4.3.0-3ubuntu1~)
+Conffiles:
+ /etc/php/8.3/mods-available/redis.ini e9ee56ccb1ac17cef91a51375dc24947
+Description: PHP extension for interfacing with Redis
+ This extension allows php applications to communicate with the Redis
+ persistent key-value store.  The php-redis module provides an easy
+ object oriented interface.
+Homepage: https://pecl.php.net/package/redis
+Original-Maintainer: Debian PHP PECL Maintainers <team+php-pecl@tracker.debian.org>
+
+Package: python3-cffi-backend
+Status: install ok installed
+Priority: optional
+Section: python
+Installed-Size: 216
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: same
+Source: python-cffi
+Version: 1.16.0-2build1
+Provides: python3-cffi-backend-api-9729, python3-cffi-backend-api-max (= 10495), python3-cffi-backend-api-min (= 9729)
+Depends: python3 (<< 3.13), python3 (>= 3.12~), libc6 (>= 2.38), libffi8 (>= 3.4)
+Description: Foreign Function Interface for Python 3 calling C code - runtime
+ Convenient and reliable way of calling C code from Python 3.
+ .
+ The aim of this project is to provide a convenient and reliable way of calling
+ C code from Python. It keeps Python logic in Python, and minimises the C
+ required. It is able to work at either the C API or ABI level, unlike most
+ other approaches, that only support the ABI level.
+ .
+ This package contains the runtime support for pre-built cffi modules.
+Homepage: https://cffi.readthedocs.org/
+Original-Maintainer: Debian Python Team <team+python@tracker.debian.org>
+
+Package: python3-setuptools-whl
+Status: install ok installed
+Priority: optional
+Section: python
+Installed-Size: 875
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: all
+Source: setuptools
+Version: 68.1.2-2ubuntu1.2
+Replaces: python-pip-whl (<< 21.3.1+dfsg-2~)
+Breaks: python-pip-whl (<< 21.3.1+dfsg-2~)
+Description: Python Distutils Enhancements (wheel package)
+ Extensions to the python-distutils for large or complex distributions.
+ .
+ This is the support package for the PEP 427 wheel version of the package,
+ required for using setuptools inside a virtual environment.
+Homepage: https://pypi.python.org/pypi/setuptools
+Original-Maintainer: Matthias Klose <doko@debian.org>
+
+Package: python3.13-venv
+Status: install ok installed
+Priority: optional
+Section: python
+Installed-Size: 1805
+Maintainer: Matthias Klose <doko@debian.org>
+Architecture: amd64
+Multi-Arch: allowed
+Source: python3.13
+Version: 3.13.18-1+noble1
+Depends: python3.13 (= 3.13.18-1+noble1)
+Breaks: python3-pip (<< 1.5.6-4)
+Description: Interactive high-level object-oriented language (pyvenv binary, version 3.13)
+ Python is a high-level, interactive, object-oriented language. Its 3.13 version
+ includes an extensive class library with lots of goodies for
+ network programming, system administration, sounds and graphics.
+ .
+ This package contains the pyvenv-3.13 binary.
+
+Package: tigervnc-scraping-server
+Status: install ok installed
+Priority: optional
+Section: x11
+Installed-Size: 477
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Source: tigervnc
+Version: 1.13.1+dfsg-2build2
+Provides: vnc-server
+Depends: tigervnc-common (= 1.13.1+dfsg-2build2), libc6 (>= 2.38), libgcc-s1 (>= 3.3.1), libgmp10 (>= 2:6.3.0+dfsg), libgnutls30t64 (>= 3.8.1), libhogweed6t64, libjpeg8 (>= 8c), libnettle8t64, libpam0g (>= 0.99.7.1), libpixman-1-0, libstdc++6 (>= 5), libx11-6, libxdamage1 (>= 1:1.1), libxext6, libxfixes3, libxrandr2 (>= 2:1.2.0), libxtst6, zlib1g (>= 1:1.1.4), perl:any, libfile-readbackwards-perl (>= 1.05)
+Recommends: tigervnc-tools (= 1.13.1+dfsg-2build2)
+Suggests: openssl
+Description: Virtual network computing server performing X screen scraping
+ VNC stands for Virtual Network Computing. It is, in essence, a remote display
+ system that allows you to view a computing `desktop' environment not only on
+ the machine where it is running but from anywhere on the Internet and from a
+ wide variety of machine architectures. For this purpose, it implements a
+ client/server model.
+ .
+ This package provides a VNC server that perform screen scraping of an already
+ running X server to provide its VNC desktop. The VNC desktop can be viewed
+ by any VNC viewer even on other operating systems.
+ .
+ Note: If you only want to scrape your local X11 server, you should consider
+ the tigervnc-xorg-extension package. This package provides the vnc extension
+ for your local X11 server. The usage of this extension is more efficient
+ than a scraping vnc server.
+Homepage: http://www.tigervnc.org
+Original-Maintainer: TigerVNC Packaging Team <pkg-tigervnc-devel@lists.alioth.debian.org>
+
+Package: xauth
+Status: install ok installed
+Priority: optional
+Section: x11
+Installed-Size: 72
+Maintainer: Ubuntu Developers <ubuntu-devel-discuss@lists.ubuntu.com>
+Architecture: amd64
+Multi-Arch: foreign
+Version: 1:1.1.2-1build1
+Depends: libc6 (>= 2.38), libx11-6, libxau6 (>= 1:1.0.9), libxext6, libxmuu1 (>= 2:1.1.3)
+Description: X authentication utility
+ xauth is a small utility to read and manipulate Xauthority files, which
+ are used by servers and clients alike to control authentication and access
+ to X sessions.
+Original-Maintainer: Debian X Strike Force <debian-x@lists.debian.org>

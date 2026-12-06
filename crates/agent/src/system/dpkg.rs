@@ -163,18 +163,31 @@ mod tests {
     const STATUS_FIXTURE: &str = include_str!("../../../../testdata/dpkg/trixie.status");
     const APT_FIXTURE: &str = include_str!("../../../../testdata/apt/trixie-installed.txt");
 
-    #[test]
-    fn keeps_only_installed_and_held_packages() {
-        let installed = parse_status(STATUS_FIXTURE.as_bytes()).unwrap();
-        let got: Vec<Value> = installed
+    fn installed_as_json(status: &str) -> Vec<Value> {
+        parse_status(status.as_bytes())
+            .unwrap()
             .iter()
             .map(|p| json!({"name": p.name, "version": p.version, "arch": p.arch}))
-            .collect();
+            .collect()
+    }
+
+    #[test]
+    fn keeps_only_installed_and_held_packages() {
         let want: Vec<Value> = serde_json::from_str(include_str!(
             "../../../../testdata/dpkg/trixie.expected.json"
         ))
         .unwrap();
-        assert_eq!(got, want);
+        assert_eq!(installed_as_json(STATUS_FIXTURE), want);
+    }
+
+    #[test]
+    fn reads_a_real_ubuntu_status_file() {
+        let status = include_str!("../../../../testdata/dpkg/ubuntu-24.04.status");
+        let want: Vec<Value> = serde_json::from_str(include_str!(
+            "../../../../testdata/dpkg/ubuntu-24.04.expected.json"
+        ))
+        .unwrap();
+        assert_eq!(installed_as_json(status), want);
     }
 
     #[test]

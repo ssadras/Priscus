@@ -1,5 +1,6 @@
 #[macro_use]
 mod log;
+mod apps;
 mod config;
 mod host;
 mod report;
