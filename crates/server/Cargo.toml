@@ -1,0 +1,12 @@
+[package]
+name = "priscus-server"
+description = "Priscus server: ingests reports, resolves upstream versions, serves the dashboard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+priscus-report.workspace = true
+
+[lints]
+workspace = true
