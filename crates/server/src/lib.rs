@@ -1,1 +1,62 @@
+pub mod api;
+pub mod auth;
+pub mod config;
+pub mod db;
+pub mod ecosystem;
 
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use axum::Router;
+use axum::routing::get;
+
+use api::auth::LoginThrottle;
+use api::error::ApiError;
+use config::Config;
+use db::Db;
+
+#[derive(Clone)]
+pub struct AppState {
+    pub db: Arc<Db>,
+    pub config: Arc<Config>,
+    pub login_throttle: Arc<LoginThrottle>,
+}
+
+impl AppState {
+    pub fn new(db: Arc<Db>, config: Config) -> AppState {
+        AppState {
+            db,
+            config: Arc::new(config),
+            login_throttle: Arc::default(),
+        }
+    }
+}
+
+pub fn app(state: AppState) -> Router {
+    health_app(state.clone()).merge(api::router().with_state(state))
+}
+
+/// Only `/healthz`, for the optional `health_listen` address.
+pub fn health_app(state: AppState) -> Router {
+    Router::new()
+        .route("/healthz", get(healthz))
+        .with_state(state)
+}
+
+async fn healthz(
+    axum::extract::State(state): axum::extract::State<AppState>,
+) -> Result<&'static str, ApiError> {
+    state
+        .db
+        .read(|conn| conn.query_row("SELECT 1", [], |row| row.get::<_, i64>(0)))
+        .await?;
+    Ok("ok")
+}
+
+/// Unix seconds, the only time representation inside the server.
+pub fn now() -> i64 {
+    let since_epoch = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock is after 1970");
+    i64::try_from(since_epoch.as_secs()).expect("unix seconds fit in i64")
+}

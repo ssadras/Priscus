@@ -1,0 +1,39 @@
+listen = "0.0.0.0:8443"
+public_url = "https://priscus.internal:8443"
+data_dir = "/var/lib/priscus"
+# health_listen = "127.0.0.1:9090"
+
+# Omit when behind a reverse proxy.
+# [tls]
+# cert = "/etc/priscus/tls/cert.pem"
+# key = "/etc/priscus/tls/key.pem"
+
+[resolver]
+interval = "30m"
+cache_ttl = "12h"
+contact = ""                # URL or address sent in registry User-Agents
+[resolver.limits]
+npm = { rps = 10, concurrency = 4 }
+crates_api = { rps = 1, concurrency = 1 }
+
+[hosts]
+stale_after = "24h"
+
+[retention]
+changes = "365d"
+
+[digest]
+hour = 8
+weekday = "mon"
+
+# [smtp]
+# host = "smtp.example.com"
+# port = 587
+# security = "starttls"     # starttls | tls | none (none only for localhost)
+# username = "priscus"
+# password_file = "/etc/priscus/smtp-password"
+# from = "Priscus <priscus@example.com>"
+
+[runtime]
+worker_threads = 2
+log_format = "text"         # text | json
