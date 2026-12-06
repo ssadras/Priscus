@@ -1,7 +1,7 @@
 # Priscus — Implementation Plan
 
 Status: approved plan · Dec 2026
-Read first: [Project Specification](../Project%20Specification.md) and [Architecture](architecture.md).
+Read first: [Project Specification](../Project%20Specification.md), [Architecture](architecture.md) and [Coding Guidelines](coding-guidelines.md).
 
 This document says **how** Priscus is built and **in what order**: repository layout, toolchain, dependencies, coding patterns, testing, CI and release, the four delivery phases with their work packages and gates, and a traceability matrix from every requirement to its phase, module and test. Developers pick work from §8 and follow §2–§7 while doing it.
 
@@ -10,7 +10,7 @@ This document says **how** Priscus is built and **in what order**: repository la
 ## 1. Ground rules
 
 1. **Architecture first.** If a task needs something the architecture doesn't describe (a new table, endpoint, dependency or report field), update `docs/architecture.md` in the same PR. Reviewers reject drift between code and design.
-2. **The spec's code standards are binding.** No speculative abstractions, no forwarding wrappers, no "Manager/Helper/Util" names, comments explain why, delete dead code. The only trait-based seams are `Ecosystem`, the agent collector traits and `Channel`.
+2. **The [Coding Guidelines](coding-guidelines.md) are binding.** They expand the spec's code standards: human-like, concise, exact and extendable code; no speculative abstractions; comments explain why. The only trait-based seams are `Ecosystem`, the agent collector traits and `Channel`.
 3. **Footprint is a feature.** A PR that adds a dependency, a background task or a cache states its memory and binary-size cost in the description. CI enforces the budgets in §6.6.
 4. **Requirement IDs everywhere.** PR titles or descriptions name the requirement IDs they implement (`R2: pin rules`). Tests that prove a requirement mention its ID in their name or module (`fn r3_snooze_returns_when_newer_version_appears()`).
 5. **Phases are ordered, not dated.** A phase starts when the previous gate passes. Work inside a phase may run in parallel where §8 allows it.
@@ -105,7 +105,7 @@ priscus/
 │   ├── acceptance/             # real-host comparisons (apt/pip/npm), restore check
 │   └── bench/                  # 50-host/20k-entry DB generator, footprint runner
 └── docs/
-    ├── architecture.md  implementation.md
+    ├── architecture.md  implementation.md  coding-guidelines.md
     └── operations.md           # written in Phase 2: install, upgrade, backup, restore
 ```
 
@@ -542,6 +542,7 @@ Phase = where it is delivered (↑ = pulled forward). Test = where it is proven.
 
 ## 10. Definition of done (every PR)
 
+- [ ] It follows the [Coding Guidelines](coding-guidelines.md) review checklist.
 - [ ] It implements what the architecture says, or updates the architecture in the same PR.
 - [ ] It has tests at the right level (§6), named with requirement IDs where they prove one.
 - [ ] `fmt`, `lint`, `test`, `deny` are green; footprint jobs too when relevant.
