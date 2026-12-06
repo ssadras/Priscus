@@ -2,12 +2,13 @@ use axum::Json;
 use axum::extract::State;
 use rusqlite::{Connection, OptionalExtension, Row, named_params};
 use serde::Serialize;
+use ts_rs::TS;
 
 use super::error::ApiError;
 use crate::AppState;
 use crate::auth::viewer::Viewer;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, TS)]
 pub struct User {
     pub id: i64,
     pub email: String,

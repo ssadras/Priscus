@@ -7,6 +7,7 @@ use axum::http::{HeaderMap, header};
 use flate2::read::GzDecoder;
 use priscus_report::{FORMAT, Report, supported};
 use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use super::error::ApiError;
 use crate::AppState;
@@ -21,7 +22,7 @@ const MAX_PACKAGES: usize = 200_000;
 const MAX_NAME_BYTES: usize = 256;
 const MAX_TEXT_BYTES: usize = 1_024;
 
-#[derive(Serialize)]
+#[derive(Serialize, TS)]
 pub struct Accepted {
     host: String,
 }

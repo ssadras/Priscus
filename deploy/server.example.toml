@@ -1,6 +1,7 @@
 listen = "0.0.0.0:8443"
 public_url = "https://priscus.internal:8443"
 data_dir = "/var/lib/priscus"
+agents_dir = "/usr/local/share/priscus/agents"
 # health_listen = "127.0.0.1:9090"
 
 # Omit when behind a reverse proxy.

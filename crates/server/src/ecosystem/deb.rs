@@ -9,6 +9,10 @@ impl Ecosystem for Deb {
         "deb"
     }
 
+    fn label(&self) -> &'static str {
+        "Debian and Ubuntu"
+    }
+
     fn normalize(&self, name: &str) -> String {
         name.to_owned()
     }

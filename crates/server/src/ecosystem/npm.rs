@@ -14,6 +14,10 @@ impl Ecosystem for Npm {
         "npm"
     }
 
+    fn label(&self) -> &'static str {
+        "Node.js (npm)"
+    }
+
     fn normalize(&self, name: &str) -> String {
         name.to_owned()
     }

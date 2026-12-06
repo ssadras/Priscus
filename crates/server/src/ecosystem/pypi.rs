@@ -13,6 +13,10 @@ impl Ecosystem for Pypi {
         "pypi"
     }
 
+    fn label(&self) -> &'static str {
+        "Python (PyPI)"
+    }
+
     fn normalize(&self, name: &str) -> String {
         normalize(name)
     }

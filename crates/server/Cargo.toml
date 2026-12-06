@@ -25,6 +25,7 @@ tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "t
 toml.workspace = true
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["fmt", "json", "env-filter"] }
+ts-rs = { version = "12", default-features = false, features = ["serde-compat"] }
 
 [lints]
 workspace = true

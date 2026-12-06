@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::{Extension, Json};
 use rusqlite::{OptionalExtension, named_params};
 use serde::Deserialize;
+use ts_rs::TS;
 
 use super::error::ApiError;
 use super::me::User;
@@ -84,7 +85,7 @@ impl LoginThrottle {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, TS)]
 pub struct LoginRequest {
     email: String,
     password: String,

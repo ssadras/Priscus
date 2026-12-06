@@ -6,9 +6,13 @@ pub mod upstream;
 
 use std::cmp::Ordering;
 
+use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 use upstream::Upstream;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
 pub enum Drift {
     Current,
     Patch,
@@ -29,10 +33,29 @@ impl Drift {
     }
 }
 
+impl FromSql for Drift {
+    fn column_result(value: ValueRef) -> FromSqlResult<Drift> {
+        Ok(match value.as_str()? {
+            "current" => Drift::Current,
+            "patch" => Drift::Patch,
+            "minor" => Drift::Minor,
+            "major" => Drift::Major,
+            "unknown" => Drift::Unknown,
+            other => {
+                return Err(FromSqlError::Other(
+                    format!("unknown drift {other:?}").into(),
+                ));
+            }
+        })
+    }
+}
+
 /// Everything the server knows about one ecosystem. Adding an ecosystem is one module with
 /// an implementation of this trait and one line in `ECOSYSTEMS`.
 pub trait Ecosystem: Send + Sync {
     fn id(&self) -> &'static str;
+    /// Name shown in the dashboard's ecosystem filter.
+    fn label(&self) -> &'static str;
     fn normalize(&self, name: &str) -> String;
     /// `None` when either version cannot be parsed.
     fn compare(&self, a: &str, b: &str) -> Option<Ordering>;

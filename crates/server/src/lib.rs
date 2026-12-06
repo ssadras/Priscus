@@ -2,6 +2,7 @@ pub mod api;
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod downloads;
 pub mod drift;
 pub mod ecosystem;
 pub mod ingest;
@@ -39,7 +40,9 @@ impl AppState {
 }
 
 pub fn app(state: AppState) -> Router {
-    health_app(state.clone()).merge(api::router().with_state(state))
+    health_app(state.clone())
+        .merge(downloads::router().with_state(state.clone()))
+        .merge(api::router().with_state(state))
 }
 
 /// Only `/healthz`, for the optional `health_listen` address.

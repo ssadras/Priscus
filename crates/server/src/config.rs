@@ -12,6 +12,8 @@ pub struct Config {
     pub listen: SocketAddr,
     pub public_url: String,
     pub data_dir: PathBuf,
+    /// Agent binaries and `SHA256SUMS` that `/agent/{file}` hands to hosts.
+    pub agents_dir: PathBuf,
     pub health_listen: Option<SocketAddr>,
     pub tls: Option<Tls>,
     pub resolver: Resolver,
@@ -119,6 +121,7 @@ impl Default for Config {
             listen: SocketAddr::from(([0, 0, 0, 0], 8443)),
             public_url: "http://localhost:8443".into(),
             data_dir: "/var/lib/priscus".into(),
+            agents_dir: "/usr/local/share/priscus/agents".into(),
             health_listen: None,
             tls: None,
             resolver: Resolver::default(),

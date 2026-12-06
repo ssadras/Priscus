@@ -6,17 +6,42 @@ pub mod viewer;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, Method, header};
+use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ValueRef};
 use rusqlite::{Connection, OptionalExtension, named_params};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
 
 use crate::AppState;
 use crate::api::error::ApiError;
 use crate::config::Config;
 use viewer::Viewer;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
 pub enum Access {
     Owned,
     Public,
+}
+
+impl Access {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Access::Owned => "owned",
+            Access::Public => "public",
+        }
+    }
+}
+
+impl FromSql for Access {
+    fn column_result(value: ValueRef) -> FromSqlResult<Access> {
+        match value.as_str()? {
+            "owned" => Ok(Access::Owned),
+            "public" => Ok(Access::Public),
+            other => Err(FromSqlError::Other(
+                format!("unknown access {other:?}").into(),
+            )),
+        }
+    }
 }
 
 pub fn create_user(
@@ -44,16 +69,12 @@ pub fn create_host(
     now: i64,
 ) -> rusqlite::Result<(i64, String)> {
     let host_token = token::generate(token::HOST_PREFIX);
-    let access = match access {
-        Access::Owned => "owned",
-        Access::Public => "public",
-    };
     conn.execute(
         "INSERT INTO hosts (name, access, token_hash, created_by, created_at)
          VALUES (:name, :access, :hash, :owner, :now)",
         named_params! {
             ":name": name,
-            ":access": access,
+            ":access": access.as_str(),
             ":hash": token::hash(&host_token),
             ":owner": owner_id,
             ":now": now,
@@ -169,5 +190,24 @@ impl FromRequestParts<AppState> for AuthenticatedHost {
         host_id
             .map(|id| AuthenticatedHost { id })
             .ok_or(ApiError::Unauthorized)
+    }
+}
+
+/// A viewer authenticated by a browser session. Enrollment and ownership changes refuse
+/// personal API tokens (architecture 10.2).
+pub struct SessionViewer(pub Viewer);
+
+impl FromRequestParts<AppState> for SessionViewer {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<SessionViewer, ApiError> {
+        let viewer = Viewer::from_request_parts(parts, state).await?;
+        if bearer_token(&parts.headers).is_some() {
+            return Err(ApiError::Forbidden);
+        }
+        Ok(SessionViewer(viewer))
     }
 }

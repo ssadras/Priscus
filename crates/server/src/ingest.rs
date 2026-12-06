@@ -89,7 +89,7 @@ fn scope_of(kind_name: &str) -> ErrorScope {
     }
 }
 
-fn source_label(container: &str, location: &str, ecosystem: &str) -> String {
+pub(crate) fn source_label(container: &str, location: &str, ecosystem: &str) -> String {
     if container.is_empty() {
         format!("{location} ({ecosystem})")
     } else {
