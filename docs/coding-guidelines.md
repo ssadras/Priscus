@@ -209,6 +209,7 @@ The implementation plan §5.1 defines the error types. These rules govern their 
 ## 13. Commits and pull requests
 
 - **Small, focused changes.** One concern per PR. Refactors go apart from behavior changes.
+- **Branch names** are clean, readable and say what the work is: `<type>/<short-topic>` in lowercase kebab-case, where type is one of `feature`, `fix`, `docs`, `refactor`, `test` or `chore`. Add the requirement ID when there is one. Examples: `feature/r2-pin-rules`, `fix/apk-revision-ordering`, `docs/architecture-and-plan`. No tool or AI names, no personal names, no random or generated suffixes.
 - **Commit subject:** one line, imperative, describes the change (`Add apk version ordering`). Body only when the *why* isn't obvious.
 - **PR description:** what changed, why, requirement IDs, and for any new dependency, task or cache its footprint cost (implementation plan §1).
 - **Review checks this document first:** naming, comments, exactness, seams. Then correctness.
@@ -228,4 +229,5 @@ Before requesting review, read your diff as a stranger would and check:
 - [ ] Host data is read only through `&Viewer`.
 - [ ] Tests are plain, table-driven where it fits, on real inputs, with requirement IDs.
 - [ ] Formatter and linter are clean.
+- [ ] The branch name follows §13.
 - [ ] Nothing here would surprise the next maintainer.
