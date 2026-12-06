@@ -17,4 +17,20 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       - uses: EmbarkStudios/cargo-deny-action@v2
-      - run: shellcheck deploy/*.sh scripts/*.sh
+      - run: shellcheck deploy/*.sh scripts/*.sh scripts/bench/*.sh scripts/acceptance/*.sh
+
+  footprint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/bench/agent-footprint.sh
+
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/bench/run.sh
