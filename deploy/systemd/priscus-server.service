@@ -1,0 +1,23 @@
+[Unit]
+Description=Priscus server
+Documentation=https://github.com/ssadras/Priscus
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=priscus
+ExecStart=/usr/local/bin/priscus-server serve
+Restart=on-failure
+RestartSec=5s
+
+# Add CAP_NET_BIND_SERVICE to both capability lines to bind a port below 1024.
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/priscus
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

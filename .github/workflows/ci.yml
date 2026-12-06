@@ -17,3 +17,4 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       - uses: EmbarkStudios/cargo-deny-action@v2
+      - run: shellcheck deploy/*.sh scripts/*.sh
