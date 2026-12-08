@@ -1,4 +1,5 @@
 pub mod api;
+pub mod assets;
 pub mod auth;
 pub mod config;
 pub mod db;
@@ -43,6 +44,7 @@ pub fn app(state: AppState) -> Router {
     health_app(state.clone())
         .merge(downloads::router().with_state(state.clone()))
         .merge(api::router().with_state(state))
+        .fallback(assets::serve)
 }
 
 /// Only `/healthz`, for the optional `health_listen` address.

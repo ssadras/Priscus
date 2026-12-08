@@ -33,3 +33,7 @@ workspace = true
 [dev-dependencies]
 http-body-util = "0.1.5"
 tower = { version = "0.5.3", features = ["util"] }
+
+[build-dependencies]
+brotli = "9.1.5"
+flate2 = { workspace = true }

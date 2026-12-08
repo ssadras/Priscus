@@ -6,3 +6,5 @@
 *.db-wal
 *.db-shm
 /dist
+/web/test-results
+/web/playwright-report
