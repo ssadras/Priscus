@@ -183,6 +183,10 @@ pub struct UpstreamDetail {
 pub struct PackageRow {
     pub host_id: i64,
     pub host_name: String,
+    pub environment: Option<String>,
+    /// The viewer owns the host, so they may set rules on it.
+    pub viewer_owns: bool,
+    pub source_id: i64,
     pub source: String,
     pub version: String,
     pub latest: Option<String>,
@@ -201,11 +205,13 @@ fn rows(
 ) -> rusqlite::Result<Vec<PackageRow>> {
     conn.prepare(&format!(
         "SELECT h.id, h.name, s.container, s.location, i.version, i.latest, i.latest_in_major,
-                i.drift, i.releases_behind, i.behind_since, i.counted
+                i.drift, i.releases_behind, i.behind_since, i.counted, s.id, e.name,
+                EXISTS (SELECT 1 FROM host_owners o WHERE o.host_id = h.id AND o.user_id = :viewer)
          FROM installed i
          JOIN packages p ON p.id = i.package_id
          JOIN sources s ON s.id = i.source_id
          JOIN hosts h ON h.id = s.host_id
+         LEFT JOIN environments e ON e.id = h.environment_id
          WHERE p.ecosystem = :ecosystem AND p.name = :name AND h.id IN {visible}
          ORDER BY h.name, s.container, s.location, i.version",
         visible = Viewer::VISIBLE
@@ -217,6 +223,9 @@ fn rows(
             Ok(PackageRow {
                 host_id: row.get(0)?,
                 host_name: row.get(1)?,
+                environment: row.get(12)?,
+                viewer_owns: row.get(13)?,
+                source_id: row.get(11)?,
                 source: source_label(
                     &row.get::<_, String>(2)?,
                     &row.get::<_, String>(3)?,

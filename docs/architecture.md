@@ -841,7 +841,7 @@ Host enrollment, revocation, owners and admin endpoints refuse personal API toke
       "installed_id": 9912, "name": "flask", "version": "3.0.2",
       "latest": "4.1.0", "latest_in_major": "3.0.9", "drift": "major", "releases_behind": 9,
       "behind_since": "2025-11-02T00:00:00Z", "direct": null,
-      "rule": { "id": 4, "effect": "pin", "range": "3.*" }, "counted": true,
+      "rule": { "id": 4, "effect": { "kind": "pin", "range": "3.*" }, "reason": "stay on 3.x" }, "counted": true,
       "upstream": { "status": "ok", "checked_at": "2026-12-06T09:00:00Z" }
     }]
   }]

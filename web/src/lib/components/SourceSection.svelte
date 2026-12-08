@@ -1,16 +1,22 @@
 <script lang="ts">
-  import type { HostSource, InstalledPackage } from '#lib/api/types.gen.ts';
+  import type { Host, HostSource, InstalledPackage } from '#lib/api/types.gen.ts';
   import { formatCount } from '#lib/format.ts';
   import DriftBar from './DriftBar.svelte';
   import PackageTable from './PackageTable.svelte';
 
   let {
+    host,
     source,
     label,
     packages,
     forceOpen,
-  }: { source: HostSource; label: string; packages: InstalledPackage[]; forceOpen: boolean } =
-    $props();
+  }: {
+    host: Host;
+    source: HostSource;
+    label: string;
+    packages: InstalledPackage[];
+    forceOpen: boolean;
+  } = $props();
 
   let open = $state(false);
   const expanded = $derived(open || forceOpen);
@@ -33,7 +39,7 @@
     {#if packages.length === 0}
       <p class="muted none">No packages match.</p>
     {:else}
-      <PackageTable {packages} />
+      <PackageTable {packages} {source} {host} />
     {/if}
   {/if}
 </section>

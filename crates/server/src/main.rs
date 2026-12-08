@@ -4,6 +4,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, bail};
 use clap::{Parser, Subcommand};
+use priscus_server::auth::link::{self, Purpose};
 use priscus_server::auth::{self, Access, password};
 use priscus_server::config::{Config, LogFormat};
 use priscus_server::db::Db;
@@ -16,7 +17,6 @@ use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 use tracing::info;
 
-const MIN_PASSWORD_CHARS: usize = 10;
 const MAX_BLOCKING_THREADS: usize = 8;
 
 #[derive(Parser)]
@@ -54,6 +54,10 @@ enum UserCommand {
         #[arg(long)]
         admin: bool,
     },
+    /// List users, one per line
+    List,
+    /// Print a one-hour password reset link for the user
+    Reset { email: String },
 }
 
 #[derive(Subcommand)]
@@ -102,6 +106,60 @@ async fn run_admin_command(command: Command, config: Config) -> anyhow::Result<(
                 .await
                 .with_context(|| format!("creating user {email}"))?;
         }
+        Command::User(UserCommand::List) => {
+            let users = db
+                .read(|conn| {
+                    conn.prepare(
+                        "SELECT email, name, is_admin, disabled_at IS NOT NULL, password_hash IS NULL
+                         FROM users
+                         ORDER BY email",
+                    )?
+                    .query_map([], |row| {
+                        Ok((
+                            row.get::<_, String>(0)?,
+                            row.get::<_, String>(1)?,
+                            row.get::<_, bool>(2)?,
+                            row.get::<_, bool>(3)?,
+                            row.get::<_, bool>(4)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                })
+                .await?;
+            for (email, name, is_admin, is_disabled, invite_pending) in users {
+                let flags: Vec<_> = [
+                    (is_admin, "admin"),
+                    (is_disabled, "disabled"),
+                    (invite_pending, "invited"),
+                ]
+                .into_iter()
+                .filter_map(|(set, label)| set.then_some(label))
+                .collect();
+                println!("{email}\t{name}\t{}", flags.join(","));
+            }
+        }
+        Command::User(UserCommand::Reset { email }) => {
+            let user_email = email.clone();
+            let reset_token = db
+                .write(move |conn| {
+                    let user_id: Option<i64> = conn
+                        .query_row(
+                            "SELECT id FROM users WHERE email = :email",
+                            named_params! { ":email": user_email },
+                            |row| row.get(0),
+                        )
+                        .optional()?;
+                    user_id
+                        .map(|id| link::issue(conn, id, Purpose::Reset, now()))
+                        .transpose()
+                })
+                .await
+                .with_context(|| format!("creating a reset link for {email}"))?;
+            let Some(reset_token) = reset_token else {
+                bail!("no user with email {email}")
+            };
+            println!("{}", link::url(&config, Purpose::Reset, &reset_token));
+        }
         Command::Host(HostCommand::Add {
             name,
             owner,
@@ -148,9 +206,7 @@ fn read_password() -> anyhow::Result<String> {
         .read_line(&mut line)
         .context("reading password from stdin")?;
     let password = line.trim_end_matches(['\r', '\n']);
-    if password.chars().count() < MIN_PASSWORD_CHARS {
-        bail!("password must have at least {MIN_PASSWORD_CHARS} characters");
-    }
+    password::check_length(password).map_err(anyhow::Error::msg)?;
     Ok(password.to_owned())
 }
 

@@ -5,15 +5,19 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use priscus_server::api::{
+    admin::{AdminUser, Invitation, NewUser, OrphanHost, Removal, ResetLink, UserChanges},
     auth::LoginRequest,
     ecosystems::Ecosystem,
     host_packages::HostPackages,
-    hosts::{Enrolled, Filters, Host, HostChanges, NewHost, NewOwners},
-    me::User,
+    hosts::{Enrolled, Filters, Host, HostChanges, NewHost, NewOwners, RotatedToken},
+    links::{InviteDetails, NewPassword},
+    me::{ProfileChanges, User},
     overview::Overview,
     packages::{PackageDetail, PackagePage, PackageSearch},
     reports::Accepted,
+    rules::{NewRule, RuleChanges, RuleDetail},
     status::Status,
+    tokens::{ApiToken, CreatedApiToken, NewApiToken},
     users::{UserSearch, UserSummary},
 };
 use ts_rs::{Config, TS, TypeVisitor};
@@ -57,6 +61,20 @@ fn generate() -> String {
         by_name: BTreeMap::new(),
     };
     declarations.add::<Accepted>();
+    declarations.add::<AdminUser>();
+    declarations.add::<ApiToken>();
+    declarations.add::<CreatedApiToken>();
+    declarations.add::<Invitation>();
+    declarations.add::<InviteDetails>();
+    declarations.add::<NewApiToken>();
+    declarations.add::<NewPassword>();
+    declarations.add::<NewUser>();
+    declarations.add::<OrphanHost>();
+    declarations.add::<ProfileChanges>();
+    declarations.add::<Removal>();
+    declarations.add::<ResetLink>();
+    declarations.add::<RotatedToken>();
+    declarations.add::<UserChanges>();
     declarations.add::<Ecosystem>();
     declarations.add::<Enrolled>();
     declarations.add::<Filters>();
@@ -70,6 +88,9 @@ fn generate() -> String {
     declarations.add::<PackageDetail>();
     declarations.add::<PackagePage>();
     declarations.add::<PackageSearch>();
+    declarations.add::<NewRule>();
+    declarations.add::<RuleChanges>();
+    declarations.add::<RuleDetail>();
     declarations.add::<Status>();
     declarations.add::<User>();
     declarations.add::<UserSearch>();

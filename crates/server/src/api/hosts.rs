@@ -12,8 +12,9 @@ use super::error::ApiError;
 use super::rollup::{Counts, rfc3339};
 use crate::AppState;
 use crate::auth::viewer::{Standing, Viewer};
-use crate::auth::{Access, SessionViewer, create_host};
+use crate::auth::{Access, SessionViewer, create_host, token};
 use crate::config::Config;
+use crate::drift::{self, Scope as DriftScope};
 use crate::ecosystem::Drift;
 
 const MAX_NAME_CHARS: usize = 128;
@@ -94,6 +95,8 @@ pub struct Host {
     pub os_version: Option<String>,
     pub kernel_running: Option<String>,
     pub kernel_latest: Option<String>,
+    /// When the host's apt package lists were last refreshed; unset for hosts without apt.
+    pub apt_lists_updated_at: Option<String>,
     pub counts: Counts,
     pub errors: Vec<CollectorError>,
 }
@@ -111,7 +114,8 @@ pub(super) fn list(
     let mut statement = conn.prepare(&format!(
         "SELECT id, name, hostname, environment, access, relation, created_at, last_report_at,
                 reboot_required, agent_version, arch, os_name, os_version, kernel_running,
-                kernel_latest, errors, n_current, n_patch, n_minor, n_major, n_unknown
+                kernel_latest, errors, n_current, n_patch, n_minor, n_major, n_unknown,
+                apt_lists_updated_at
          FROM (
              SELECT h.id, h.name, h.hostname, e.name AS environment, h.access,
                     CASE
@@ -126,7 +130,9 @@ pub(super) fn list(
                     COALESCE(SUM(i.drift = 'patch' AND i.counted), 0) AS n_patch,
                     COALESCE(SUM(i.drift = 'minor' AND i.counted), 0) AS n_minor,
                     COALESCE(SUM(i.drift = 'major' AND i.counted), 0) AS n_major,
-                    COALESCE(SUM(i.drift = 'unknown'), 0) AS n_unknown
+                    COALESCE(SUM(i.drift = 'unknown'), 0) AS n_unknown,
+                    (SELECT json_extract(channel, '$.lists_updated_at') FROM sources
+                     WHERE host_id = h.id AND kind = 'system' AND ecosystem = 'deb') AS apt_lists_updated_at
              FROM hosts h
              LEFT JOIN environments e ON e.id = h.environment_id
              LEFT JOIN sources s ON s.host_id = h.id
@@ -194,6 +200,7 @@ fn host_from_row(row: &Row, stale_before: i64) -> rusqlite::Result<Host> {
         os_version: row.get(12)?,
         kernel_running: row.get(13)?,
         kernel_latest: row.get(14)?,
+        apt_lists_updated_at: row.get(21)?,
         counts: Counts::from_row(row, 16)?,
         errors,
     })
@@ -294,6 +301,13 @@ pub struct Enrolled {
 
 const DEFAULT_ENVIRONMENT: &str = "default";
 
+fn install_command(config: &Config, token: &str, environment: &str) -> String {
+    format!(
+        "curl -fsSL {}/install-agent.sh | sudo sh -s -- --token {token} --environment {environment}",
+        config.public_url.trim_end_matches('/')
+    )
+}
+
 fn valid_name(name: &str) -> Result<&str, ApiError> {
     let name = name.trim();
     if name.is_empty() || name.chars().count() > MAX_NAME_CHARS {
@@ -316,7 +330,10 @@ fn valid_environment(environment: &str) -> Result<&str, ApiError> {
 }
 
 /// Sorted, deduplicated owner ids, every one an active user.
-fn valid_owners(conn: &Connection, owners: &[i64]) -> rusqlite::Result<Result<Vec<i64>, ApiError>> {
+pub(super) fn valid_owners(
+    conn: &Connection,
+    owners: &[i64],
+) -> rusqlite::Result<Result<Vec<i64>, ApiError>> {
     let mut owners = owners.to_vec();
     owners.sort_unstable();
     owners.dedup();
@@ -346,7 +363,11 @@ fn name_taken(conn: &Connection, name: &str, except_host: i64) -> rusqlite::Resu
     )
 }
 
-fn replace_owners(conn: &Connection, host_id: i64, owners: &[i64]) -> rusqlite::Result<()> {
+pub(super) fn replace_owners(
+    conn: &Connection,
+    host_id: i64,
+    owners: &[i64],
+) -> rusqlite::Result<()> {
     conn.execute(
         "DELETE FROM host_owners WHERE host_id = :host",
         named_params! { ":host": host_id },
@@ -406,10 +427,7 @@ pub async fn post(
         })
         .await??;
     let (host, token) = enrolled;
-    let install_command = format!(
-        "curl -fsSL {}/install-agent.sh | sudo sh -s -- --token {token} --environment {environment}",
-        state.config.public_url.trim_end_matches('/')
-    );
+    let install_command = install_command(&state.config, &token, &environment);
     Ok(Json(Enrolled {
         host,
         token,
@@ -425,7 +443,7 @@ pub struct HostChanges {
     pub access: Option<Access>,
 }
 
-fn require_owner(standing: Standing) -> Result<(), ApiError> {
+pub(super) fn require_owner(standing: Standing) -> Result<(), ApiError> {
     match standing {
         Standing::Owner => Ok(()),
         Standing::Visible => Err(ApiError::Forbidden),
@@ -523,6 +541,67 @@ pub async fn put_owners(
                 Err(error) => return Ok(Err(error)),
             };
             replace_owners(conn, host_id, &owners)?;
+            // Rules apply only while their author owns the host.
+            drift::recompute(conn, DriftScope::Host(host_id), crate::now())?;
+            Ok(Ok(()))
+        })
+        .await??;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Serialize, TS)]
+pub struct RotatedToken {
+    /// Shown once; only its hash is stored.
+    pub token: String,
+    pub install_command: String,
+}
+
+/// The old token stops working at once; the host keeps its data until the new one reports.
+pub async fn rotate_token(
+    State(state): State<AppState>,
+    SessionViewer(viewer): SessionViewer,
+    Path(host_id): Path<i64>,
+) -> Result<Json<RotatedToken>, ApiError> {
+    let token = token::generate(token::HOST_PREFIX);
+    let hash = token::hash(&token);
+    let environment = state
+        .db
+        .write(move |conn| {
+            if let Err(error) = require_owner(viewer.standing(conn, host_id)?) {
+                return Ok(Err(error));
+            }
+            conn.query_row(
+                "UPDATE hosts SET token_hash = :hash
+                 WHERE id = :host
+                 RETURNING (SELECT name FROM environments WHERE id = environment_id)",
+                named_params! { ":hash": hash, ":host": host_id },
+                |row| row.get::<_, Option<String>>(0),
+            )
+            .map(Ok)
+        })
+        .await??;
+    let environment = environment.as_deref().unwrap_or(DEFAULT_ENVIRONMENT);
+    Ok(Json(RotatedToken {
+        install_command: install_command(&state.config, &token, environment),
+        token,
+    }))
+}
+
+pub async fn revoke_token(
+    State(state): State<AppState>,
+    SessionViewer(viewer): SessionViewer,
+    Path(host_id): Path<i64>,
+) -> Result<StatusCode, ApiError> {
+    state
+        .db
+        .write(move |conn| {
+            if let Err(error) = require_owner(viewer.standing(conn, host_id)?) {
+                return Ok(Err(error));
+            }
+            conn.execute(
+                "UPDATE hosts SET token_hash = NULL WHERE id = :host",
+                named_params! { ":host": host_id },
+            )?;
             Ok(Ok(()))
         })
         .await??;

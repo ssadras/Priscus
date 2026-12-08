@@ -45,3 +45,16 @@ pub fn delete(conn: &Connection, cookie: &str) -> rusqlite::Result<()> {
     )?;
     Ok(())
 }
+
+/// Signs the user out everywhere except the session behind `keep_cookie`, if any.
+pub fn delete_others(
+    conn: &Connection,
+    user_id: i64,
+    keep_cookie: Option<&str>,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM sessions WHERE user_id = :user AND token_hash IS NOT :keep",
+        named_params! { ":user": user_id, ":keep": keep_cookie.map(token::hash) },
+    )?;
+    Ok(())
+}

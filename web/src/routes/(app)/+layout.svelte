@@ -11,12 +11,20 @@
     { href: '/', label: 'Overview' },
     { href: '/hosts', label: 'Hosts' },
     { href: '/packages', label: 'Packages' },
+    { href: '/rules', label: 'Rules' },
   ];
 
   function isCurrent(href: string): boolean {
     const path = page.url.pathname;
     return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
   }
+
+  let menuOpen = $state(false);
+
+  $effect(() => {
+    void page.url.pathname;
+    menuOpen = false;
+  });
 
   async function logout() {
     await send('POST', '/auth/logout');
@@ -31,10 +39,13 @@
       <a {href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</a>
     {/each}
   </nav>
-  <details class="user">
+  <details class="user" bind:open={menuOpen}>
     <summary>{data.user.name}</summary>
     <div class="menu card">
       <span class="muted">{data.user.email}</span>
+      <a href="/settings">Settings</a>
+      <a href="/settings/hosts">Hosts settings</a>
+      {#if data.user.is_admin}<a href="/admin">Admin</a>{/if}
       <button onclick={logout}>Log out</button>
     </div>
   </details>

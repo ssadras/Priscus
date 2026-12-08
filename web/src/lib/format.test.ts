@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { behind, packageHref, relativeTime, total, versionGap } from './format';
+import { ageInDays, behind, packageHref, relativeTime, total, versionGap } from './format';
 
 const counts = { current: 10, patch: 3, minor: 2, major: 1, unknown: 4 };
 
@@ -55,6 +55,15 @@ describe('relativeTime', () => {
 
   it('says now for a moment ago', () => {
     expect(relativeTime('2026-12-06T11:59:50Z', now)).toBe('now');
+  });
+});
+
+describe('ageInDays', () => {
+  const now = Date.parse('2026-12-06T12:00:00Z');
+
+  it('counts whole days', () => {
+    expect(ageInDays('2026-11-28T12:00:00Z', now)).toBe(8);
+    expect(ageInDays('2026-11-29T12:00:01Z', now)).toBe(6);
   });
 });
 

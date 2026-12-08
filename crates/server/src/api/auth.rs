@@ -91,7 +91,7 @@ pub struct LoginRequest {
     password: String,
 }
 
-fn session_cookie(state: &AppState, value: &str, max_age_secs: i64) -> HeaderValue {
+pub(super) fn session_cookie(state: &AppState, value: &str, max_age_secs: i64) -> HeaderValue {
     let secure = if state.config.is_https() {
         "; Secure"
     } else {
@@ -148,17 +148,26 @@ pub async fn login(
         .db
         .write(move |conn| session::create(conn, user_id, now))
         .await?;
+    Ok(signed_in(&state, user, &cookie))
+}
+
+/// The user as JSON, with the new session cookie.
+pub(super) fn signed_in(state: &AppState, user: User, cookie: &str) -> Response {
     let mut response = Json(user).into_response();
     response.headers_mut().insert(
         header::SET_COOKIE,
-        session_cookie(&state, &cookie, session::LIFETIME_SECS),
+        session_cookie(state, cookie, session::LIFETIME_SECS),
     );
-    Ok(response)
+    response
 }
 
 // argon2 takes tens of milliseconds of CPU, which must not stall the async workers.
-async fn verify_blocking(password: String, hash: String) -> anyhow::Result<bool> {
+pub(super) async fn verify_blocking(password: String, hash: String) -> anyhow::Result<bool> {
     Ok(tokio::task::spawn_blocking(move || password::verify(&password, &hash)).await?)
+}
+
+pub(super) async fn hash_blocking(password: String) -> anyhow::Result<String> {
+    tokio::task::spawn_blocking(move || password::hash(&password)).await?
 }
 
 pub async fn logout(

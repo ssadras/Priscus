@@ -8,6 +8,7 @@ pub mod drift;
 pub mod ecosystem;
 pub mod ingest;
 pub mod resolve;
+pub mod rules;
 
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};

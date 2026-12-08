@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use priscus_report::{ErrorScope, Report, Source, SourceKind};
 use rusqlite::{Connection, named_params};
 
-use crate::ecosystem::{deb, npm, pypi};
+use crate::ecosystem;
 
 // Stands in for the ecosystem registry until it lands.
 const KNOWN_ECOSYSTEMS: [&str; 6] = ["deb", "apk", "pypi", "npm", "go", "cargo"];
@@ -94,15 +94,6 @@ pub(crate) fn source_label(container: &str, location: &str, ecosystem: &str) -> 
         format!("{location} ({ecosystem})")
     } else {
         format!("{container}:{location} ({ecosystem})")
-    }
-}
-
-fn compare_versions(ecosystem: &str, a: &str, b: &str) -> Option<Ordering> {
-    match ecosystem {
-        "deb" => deb::compare(a, b),
-        "pypi" => pypi::compare(a, b),
-        "npm" => npm::compare(a, b),
-        _ => None,
     }
 }
 
@@ -407,7 +398,7 @@ impl Snapshot<'_> {
     ) -> Result<(), IngestError> {
         let package_id = Some(package_id);
         if let ([from], [to], 0) = (&delta.removed[..], &delta.added[..], delta.kept) {
-            let kind = match compare_versions(ecosystem, from, to) {
+            let kind = match ecosystem::find(ecosystem).and_then(|eco| eco.compare(from, to)) {
                 Some(Ordering::Greater) => ChangeKind::Downgraded,
                 _ => ChangeKind::Upgraded,
             };
@@ -486,11 +477,8 @@ impl Snapshot<'_> {
     }
 
     fn package_id(&mut self, ecosystem: &str, name: &str) -> Result<i64, IngestError> {
-        let name = if ecosystem == "pypi" {
-            pypi::normalize(name)
-        } else {
-            name.to_owned()
-        };
+        let name =
+            ecosystem::find(ecosystem).map_or_else(|| name.to_owned(), |eco| eco.normalize(name));
         let key = (ecosystem.to_owned(), name);
         if let Some(&package_id) = self.package_ids.get(&key) {
             return Ok(package_id);

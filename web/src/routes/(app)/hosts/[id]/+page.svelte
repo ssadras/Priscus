@@ -3,8 +3,10 @@
   import RelativeTime from '#lib/components/RelativeTime.svelte';
   import SourceSection from '#lib/components/SourceSection.svelte';
   import type { Drift, HostSource } from '#lib/api/types.gen.ts';
-  import { driftClasses } from '#lib/format.ts';
+  import { ageInDays, driftClasses } from '#lib/format.ts';
   import { filterPackages, sortPackages, type SortKey } from '#lib/package-list.ts';
+
+  const STALE_APT_LISTS_DAYS = 7;
 
   let { data } = $props();
   const host = $derived(data.packages.host);
@@ -34,6 +36,9 @@
   });
 
   const owners = $derived(host.owners.map((owner) => owner.name).join(', '));
+  const aptListsAge = $derived(
+    host.apt_lists_updated_at ? ageInDays(host.apt_lists_updated_at) : null,
+  );
   const os = $derived([host.os_name, host.os_version].filter(Boolean).join(' '));
 </script>
 
@@ -83,6 +88,9 @@
     </div>
   </dl>
   <DriftBar counts={host.counts} large />
+  {#if aptListsAge !== null && aptListsAge > STALE_APT_LISTS_DAYS}
+    <p><span class="tag warn">apt package lists are {aptListsAge} days old</span></p>
+  {/if}
   {#if host.errors.length > 0}
     <ul class="errors">
       {#each host.errors as error, index (index)}
@@ -125,6 +133,7 @@
     <div class="sources">
       {#each sources as { source, packages } (source.id)}
         <SourceSection
+          {host}
           {source}
           label={ecosystemLabels.get(source.ecosystem) ?? source.ecosystem}
           {packages}
