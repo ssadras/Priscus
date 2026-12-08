@@ -1,0 +1,30 @@
+name: Feature request
+description: Suggest something Priscus should do.
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do and why Priscus doesn't help today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: How it could work. If it touches the report format, the API or the schema, say how.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: I checked the roadmap (docs/implementation.md §8) and "Deliberately not built" (docs/architecture.md §16).
+          required: true
+        - label: I would like to implement this myself.

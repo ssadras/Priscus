@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in the agent, server or dashboard is wrong.
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The smallest steps that show the problem.
+      placeholder: |
+        1. Install agent 1.0.0 on Debian 13 with a Python app in /srv/app
+        2. Run `priscus-agent run --print`
+        3. The `requests` package is missing from the report
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Agent
+        - Server
+        - Dashboard
+        - Install scripts or systemd units
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `priscus-agent version` or the server version shown on the dashboard.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Distribution and version, architecture, container runtime if relevant.
+      placeholder: Ubuntu 24.04, x86_64, Docker 29
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs, report excerpt or screenshots
+      description: Remove tokens, hostnames and anything else private first.
+      render: text
