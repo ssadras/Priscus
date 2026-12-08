@@ -31,7 +31,7 @@ pub enum Relation {
 }
 
 impl Relation {
-    fn as_str(self) -> &'static str {
+    pub(super) fn as_str(self) -> &'static str {
         match self {
             Relation::Mine => "mine",
             Relation::CoOwned => "co-owned",
@@ -53,7 +53,8 @@ impl FromSql for Relation {
     }
 }
 
-/// The filters of `GET /hosts` and `GET /overview`.
+/// The filters of `GET /overview`, `GET /hosts` and `GET /packages` (U4). They narrow the hosts
+/// the viewer can see, never widen them.
 #[derive(Debug, Default, Deserialize, TS)]
 #[ts(optional_fields)]
 pub struct Filters {
@@ -61,7 +62,17 @@ pub struct Filters {
     pub access: Option<Relation>,
     pub ecosystem: Option<String>,
     pub drift: Option<Drift>,
+    /// Case-insensitive substring of the host name, or of the package name on `/packages`.
+    pub q: Option<String>,
 }
+
+/// A host `h`'s relation to the viewer, as the strings of `Relation`. Bind `:viewer`.
+pub(super) const RELATION: &str = "CASE
+                        WHEN NOT EXISTS (SELECT 1 FROM host_owners
+                                         WHERE host_id = h.id AND user_id = :viewer) THEN 'public'
+                        WHEN (SELECT COUNT(*) FROM host_owners WHERE host_id = h.id) = 1 THEN 'mine'
+                        ELSE 'co-owned'
+                    END";
 
 #[derive(Debug, Clone, Serialize, TS)]
 pub struct Owner {
@@ -118,12 +129,7 @@ pub(super) fn list(
                 apt_lists_updated_at
          FROM (
              SELECT h.id, h.name, h.hostname, e.name AS environment, h.access,
-                    CASE
-                        WHEN NOT EXISTS (SELECT 1 FROM host_owners
-                                         WHERE host_id = h.id AND user_id = :viewer) THEN 'public'
-                        WHEN (SELECT COUNT(*) FROM host_owners WHERE host_id = h.id) = 1 THEN 'mine'
-                        ELSE 'co-owned'
-                    END AS relation,
+                    {relation} AS relation,
                     h.created_at, h.last_report_at, h.reboot_required, h.agent_version, h.arch,
                     h.os_name, h.os_version, h.kernel_running, h.kernel_latest, h.errors,
                     COALESCE(SUM(i.drift = 'current'), 0) AS n_current,
@@ -141,6 +147,7 @@ pub(super) fn list(
              WHERE h.id IN {visible}
                AND (:host IS NULL OR h.id = :host)
                AND (:environment IS NULL OR e.name = :environment)
+               AND (:q IS NULL OR instr(lower(h.name), lower(:q)) > 0)
                AND (:ecosystem IS NULL OR s.id IS NOT NULL)
              GROUP BY h.id
          )
@@ -153,7 +160,8 @@ pub(super) fn list(
                     ELSE n_unknown
                 END > 0)
          ORDER BY n_major DESC, n_minor DESC, n_patch DESC, name",
-        visible = Viewer::VISIBLE
+        visible = Viewer::VISIBLE,
+        relation = RELATION
     ))?;
     let mut hosts = statement
         .query_map(
@@ -161,6 +169,7 @@ pub(super) fn list(
                 ":viewer": viewer.user_id(),
                 ":host": host_id,
                 ":environment": filters.environment,
+                ":q": filters.q,
                 ":ecosystem": filters.ecosystem,
                 ":access": filters.access.map(Relation::as_str),
                 ":drift": filters.drift.map(Drift::as_str),

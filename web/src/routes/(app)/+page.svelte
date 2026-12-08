@@ -14,7 +14,8 @@
 
 <div class="toolbar">
   <Filters
-    fields={['environment', 'access', 'ecosystem']}
+    fields={['q', 'environment', 'access', 'ecosystem', 'drift']}
+    searchLabel="hosts"
     environments={data.environments}
     ecosystems={data.ecosystems}
   />

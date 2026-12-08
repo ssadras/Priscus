@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::error::ApiError;
+use super::hosts::{Filters, RELATION, Relation};
 use super::rollup::{Counts, rfc3339};
 use crate::AppState;
 use crate::auth::viewer::Viewer;
@@ -41,11 +42,7 @@ impl FromSql for UpstreamStatus {
 
 #[derive(Debug, Deserialize, TS)]
 #[ts(optional_fields)]
-pub struct PackageSearch {
-    /// Case-insensitive substring of the package name.
-    pub q: Option<String>,
-    pub ecosystem: Option<String>,
-    pub drift: Option<Drift>,
+pub struct Paging {
     pub limit: Option<usize>,
     pub cursor: Option<String>,
 }
@@ -82,7 +79,7 @@ fn decode_cursor(cursor: &str) -> Result<(String, String), ApiError> {
 fn search(
     conn: &Connection,
     viewer: &Viewer,
-    request: &PackageSearch,
+    filters: &Filters,
     after: Option<(String, String)>,
     limit: usize,
 ) -> rusqlite::Result<Vec<PackageSummary>> {
@@ -97,9 +94,13 @@ fn search(
          FROM packages p
          JOIN installed i ON i.package_id = p.id
          JOIN sources s ON s.id = i.source_id
-         WHERE s.host_id IN {visible}
+         JOIN hosts h ON h.id = s.host_id
+         LEFT JOIN environments e ON e.id = h.environment_id
+         WHERE h.id IN {visible}
            AND (:q IS NULL OR instr(lower(p.name), lower(:q)) > 0)
            AND (:ecosystem IS NULL OR p.ecosystem = :ecosystem)
+           AND (:environment IS NULL OR e.name = :environment)
+           AND (:access IS NULL OR {relation} = :access)
            AND (:after_ecosystem IS NULL OR (p.ecosystem, p.name) > (:after_ecosystem, :after_name))
          GROUP BY p.id
          HAVING :drift IS NULL OR CASE :drift
@@ -111,16 +112,19 @@ fn search(
                 END > 0
          ORDER BY p.ecosystem, p.name
          LIMIT :limit",
-        visible = Viewer::VISIBLE
+        visible = Viewer::VISIBLE,
+        relation = RELATION
     ))?
     .query_map(
         named_params! {
             ":viewer": viewer.user_id(),
-            ":q": request.q,
-            ":ecosystem": request.ecosystem,
+            ":q": filters.q,
+            ":ecosystem": filters.ecosystem,
+            ":environment": filters.environment,
+            ":access": filters.access.map(Relation::as_str),
             ":after_ecosystem": after_ecosystem,
             ":after_name": after_name,
-            ":drift": request.drift.map(Drift::as_str),
+            ":drift": filters.drift.map(Drift::as_str),
             ":limit": i64::try_from(limit).expect("limit is at most MAX_LIMIT + 1"),
         },
         |row| {
@@ -141,13 +145,14 @@ fn search(
 pub async fn get_all(
     State(state): State<AppState>,
     viewer: Viewer,
-    Query(request): Query<PackageSearch>,
+    Query(filters): Query<Filters>,
+    Query(paging): Query<Paging>,
 ) -> Result<Json<PackagePage>, ApiError> {
-    let limit = request.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
-    let after = request.cursor.as_deref().map(decode_cursor).transpose()?;
+    let limit = paging.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
+    let after = paging.cursor.as_deref().map(decode_cursor).transpose()?;
     let mut packages = state
         .db
-        .read(move |conn| search(conn, &viewer, &request, after, limit + 1))
+        .read(move |conn| search(conn, &viewer, &filters, after, limit + 1))
         .await?;
     let next_cursor = (packages.len() > limit).then(|| {
         packages.truncate(limit);

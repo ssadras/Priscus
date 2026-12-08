@@ -11,7 +11,7 @@ test('log in, browse the overview, a host and a package', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'web-01' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Overview' }).click();
-  await expect(page.getByRole('heading', { name: /packages behind on 1 host\b/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /packages behind on 2 hosts\b/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Worst hosts' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Hosts' }).click();

@@ -42,7 +42,11 @@ export type Enrolled = { host: Host,
  */
 token: string, install_command: string, };
 
-export type Filters = { environment?: string, access?: Relation, ecosystem?: string, drift?: Drift, };
+export type Filters = { environment?: string, access?: Relation, ecosystem?: string, drift?: Drift, 
+/**
+ * Case-insensitive substring of the host name, or of the package name on `/packages`.
+ */
+q?: string, };
 
 export type Host = { id: number, name: string, hostname: string | null, 
 /**
@@ -110,13 +114,9 @@ export type PackageRow = { host_id: number, host_name: string, environment: stri
  */
 viewer_owns: boolean, source_id: number, source: string, version: string, latest: string | null, latest_in_major: string | null, drift: Drift, releases_behind: number | null, behind_since: string | null, counted: boolean, };
 
-export type PackageSearch = { 
-/**
- * Case-insensitive substring of the package name.
- */
-q?: string, ecosystem?: string, drift?: Drift, limit?: number, cursor?: string, };
-
 export type PackageSummary = { ecosystem: string, name: string, hosts: number, sources: number, counts: Counts, worst_drift: Drift, };
+
+export type Paging = { limit?: number, cursor?: string, };
 
 export type ProfileChanges = { name?: string, 
 /**

@@ -3,29 +3,52 @@
   import { page } from '$app/state';
   import { withParam } from '#lib/query.ts';
   import { driftClasses } from '#lib/format.ts';
-  import type { Ecosystem, Relation } from '#lib/api/types.gen.ts';
-
-  type Field = 'environment' | 'access' | 'ecosystem' | 'drift';
+  import { relations, type FilterField } from '#lib/filters.ts';
+  import type { Ecosystem } from '#lib/api/types.gen.ts';
 
   let {
     fields,
+    searchLabel,
     environments = [],
     ecosystems = [],
-  }: { fields: Field[]; environments?: string[]; ecosystems?: Ecosystem[] } = $props();
+  }: {
+    fields: FilterField[];
+    /** What the name search looks for, e.g. "hosts"; shown only when `fields` has `q`. */
+    searchLabel: string;
+    environments?: string[];
+    ecosystems?: Ecosystem[];
+  } = $props();
 
-  const accesses: Relation[] = ['mine', 'co-owned', 'public'];
+  const SEARCH_DELAY_MS = 250;
+  let search: ReturnType<typeof setTimeout>;
 
-  function change(field: Field, event: Event) {
-    const { value } = event.currentTarget as HTMLSelectElement;
-    goto(withParam(page.url.search, field, value), { replace: true, reset: false });
+  // Typing replaces its history entry so the back button skips the keystrokes; a choice gets its own.
+  function change(field: FilterField, value: string, delay = 0) {
+    clearTimeout(search);
+    search = setTimeout(() => {
+      goto(withParam(page.url.search, field, value), { replace: field === 'q', reset: false });
+    }, delay);
   }
 </script>
 
-{#snippet select(field: Field, label: string, options: { value: string; text: string }[])}
+{#if fields.includes('q')}
+  <input
+    type="search"
+    placeholder="Search by name"
+    aria-label="Search {searchLabel} by name"
+    value={page.url.searchParams.get('q') ?? ''}
+    oninput={(e) => change('q', e.currentTarget.value, SEARCH_DELAY_MS)}
+  />
+{/if}
+
+{#snippet select(field: FilterField, label: string, options: { value: string; text: string }[])}
   {#if fields.includes(field)}
     <label>
       <span class="muted">{label}</span>
-      <select value={page.url.searchParams.get(field) ?? ''} onchange={(e) => change(field, e)}>
+      <select
+        value={page.url.searchParams.get(field) ?? ''}
+        onchange={(e) => change(field, e.currentTarget.value)}
+      >
         <option value="">All</option>
         {#each options as { value, text } (value)}
           <option {value}>{text}</option>
@@ -43,7 +66,7 @@
 {@render select(
   'access',
   'Access',
-  accesses.map((name) => ({ value: name, text: name })),
+  relations.map((name) => ({ value: name, text: name })),
 )}
 {@render select(
   'ecosystem',

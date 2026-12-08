@@ -13,7 +13,7 @@ use priscus_server::api::{
     links::{InviteDetails, NewPassword},
     me::{ProfileChanges, User},
     overview::Overview,
-    packages::{PackageDetail, PackagePage, PackageSearch},
+    packages::{PackageDetail, PackagePage, Paging},
     reports::Accepted,
     rules::{NewRule, RuleChanges, RuleDetail},
     status::Status,
@@ -87,7 +87,7 @@ fn generate() -> String {
     declarations.add::<Overview>();
     declarations.add::<PackageDetail>();
     declarations.add::<PackagePage>();
-    declarations.add::<PackageSearch>();
+    declarations.add::<Paging>();
     declarations.add::<NewRule>();
     declarations.add::<RuleChanges>();
     declarations.add::<RuleDetail>();
