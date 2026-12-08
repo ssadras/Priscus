@@ -6,6 +6,7 @@ use std::path::Path;
 
 use priscus_server::api::{
     admin::{AdminUser, Invitation, NewUser, OrphanHost, Removal, ResetLink, UserChanges},
+    alert_rules::{AlertRuleDetail, AlertRuleSettings},
     auth::LoginRequest,
     ecosystems::Ecosystem,
     host_packages::HostPackages,
@@ -62,6 +63,8 @@ fn generate() -> String {
     };
     declarations.add::<Accepted>();
     declarations.add::<AdminUser>();
+    declarations.add::<AlertRuleDetail>();
+    declarations.add::<AlertRuleSettings>();
     declarations.add::<ApiToken>();
     declarations.add::<CreatedApiToken>();
     declarations.add::<Invitation>();

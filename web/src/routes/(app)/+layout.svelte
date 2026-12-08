@@ -12,6 +12,7 @@
     { href: '/hosts', label: 'Hosts' },
     { href: '/packages', label: 'Packages' },
     { href: '/rules', label: 'Rules' },
+    { href: '/alerts', label: 'Alerts' },
   ];
 
   function isCurrent(href: string): boolean {

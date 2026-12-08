@@ -4,12 +4,15 @@ use std::path::PathBuf;
 
 use anyhow::{Context, bail};
 use clap::{Parser, Subcommand};
+use priscus_server::alerts;
 use priscus_server::auth::link::{self, Purpose};
 use priscus_server::auth::{self, Access, password};
 use priscus_server::config::{Config, LogFormat};
-use priscus_server::db::Db;
+use priscus_server::db::{self, Db};
 use priscus_server::drift;
 use priscus_server::ecosystem::upstream::Http;
+use priscus_server::housekeeping;
+use priscus_server::mail;
 use priscus_server::resolve::Resolver;
 use priscus_server::{AppState, app, health_app, now};
 use rusqlite::{OptionalExtension, named_params};
@@ -36,6 +39,8 @@ enum Command {
     Migrate,
     /// Write a consistent copy of the database to PATH
     Backup { path: PathBuf },
+    /// Check the database file: integrity, schema version and rows per table
+    CheckDb,
     /// Print the effective configuration
     CheckConfig,
     #[command(subcommand)]
@@ -78,6 +83,25 @@ fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::CheckConfig => println!("{config:#?}"),
         Command::Serve => serve(config)?,
+        Command::Backup { path } => {
+            let health = db::backup_file(&database_path(&config), &path)?;
+            println!(
+                "wrote {} (schema version {})",
+                path.display(),
+                health.schema_version
+            );
+        }
+        Command::CheckDb => {
+            let health = db::inspect(&database_path(&config))?;
+            println!("integrity_check: {}", health.integrity.join("; "));
+            println!("schema_version: {}", health.schema_version);
+            for (table, rows) in &health.row_counts {
+                println!("{table}: {rows}");
+            }
+            if !health.is_intact() {
+                bail!("the database failed its integrity check");
+            }
+        }
         command => {
             let runtime = Builder::new_current_thread().build()?;
             runtime.block_on(run_admin_command(command, config))?;
@@ -94,9 +118,6 @@ async fn run_admin_command(command: Command, config: Config) -> anyhow::Result<(
                 .read(|conn| conn.query_row("PRAGMA user_version", [], |row| row.get(0)))
                 .await?;
             println!("database is at schema version {version}");
-        }
-        Command::Backup { path } => {
-            db.backup(path).await?;
         }
         Command::User(UserCommand::Add { email, name, admin }) => {
             let password = read_password()?;
@@ -194,7 +215,9 @@ async fn run_admin_command(command: Command, config: Config) -> anyhow::Result<(
             };
             println!("{token}");
         }
-        Command::Serve | Command::CheckConfig => unreachable!("handled in main"),
+        Command::Serve | Command::CheckConfig | Command::Backup { .. } | Command::CheckDb => {
+            unreachable!("handled in main")
+        }
     }
     Ok(())
 }
@@ -244,6 +267,12 @@ fn serve(config: Config) -> anyhow::Result<()> {
         );
         tokio::spawn(resolver.run(state.resolver_wake.clone()));
         tokio::spawn(drift::recompute_hourly(state.db.clone()));
+        tokio::spawn(alerts::run(state.db.clone(), state.config.clone()));
+        tokio::spawn(mail::run(state.db.clone(), mail::channels(&state.config)?));
+        tokio::spawn(housekeeping::run(
+            state.db.clone(),
+            state.config.retention.changes,
+        ));
         if let Some(listener) = health_listener {
             tokio::spawn(axum::serve(listener, health_app(state.clone())).into_future());
         }

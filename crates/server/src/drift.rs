@@ -60,7 +60,7 @@ struct Candidate<'a> {
 }
 
 /// Recomputes the derived columns of the installed rows in `scope` and returns the ids of
-/// those that changed.
+/// those that changed. Alert rules match those rows in the same transaction.
 pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<Vec<i64>> {
     let mut rows = Vec::new();
     let mut select = conn.prepare_cached(
@@ -187,6 +187,7 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
         })?;
         changed.push(row.id);
     }
+    crate::alerts::match_changed(conn, &changed, now)?;
     Ok(changed)
 }
 

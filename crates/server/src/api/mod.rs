@@ -1,4 +1,5 @@
 pub mod admin;
+pub mod alert_rules;
 pub mod auth;
 pub mod ecosystems;
 pub mod environments;
@@ -58,6 +59,22 @@ fn registered() -> Vec<(Method, &'static str, MethodRouter<AppState>)> {
         (Method::POST, "/api/v1/rules", post(rules::post)),
         (Method::PATCH, "/api/v1/rules/{id}", patch(rules::patch)),
         (Method::DELETE, "/api/v1/rules/{id}", delete(rules::delete)),
+        (
+            Method::GET,
+            "/api/v1/alert-rules",
+            get(alert_rules::get_all),
+        ),
+        (Method::POST, "/api/v1/alert-rules", post(alert_rules::post)),
+        (
+            Method::PATCH,
+            "/api/v1/alert-rules/{id}",
+            patch(alert_rules::patch),
+        ),
+        (
+            Method::DELETE,
+            "/api/v1/alert-rules/{id}",
+            delete(alert_rules::delete),
+        ),
         (Method::GET, "/api/v1/hosts", get(hosts::get_all)),
         (Method::POST, "/api/v1/hosts", post(hosts::post)),
         (Method::GET, "/api/v1/hosts/{id}", get(hosts::get_one)),

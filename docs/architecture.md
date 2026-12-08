@@ -359,14 +359,14 @@ Validation rejects the report with 400 and a precise message when any of these f
 - **One writer connection** behind a `Mutex`. All writes go through it, so there is never `SQLITE_BUSY` between our own writers. Write transactions are kept short (one report ingest ≈ 50–300 ms).
 - **Four reader connections** in a small fixed pool, read-only (`query_only = ON`). WAL lets readers run alongside the writer.
 - Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, `cache_size=-4000` (4 MB per connection, so at most 20 MB in total), `temp_store=MEMORY`.
-- Migrations: numbered SQL files embedded in the binary and applied at startup inside one transaction, tracked with `PRAGMA user_version`. Before applying any migration the server writes `priscus.db.pre-v<N>` with `VACUUM INTO`, so an upgrade can always be rolled back.
+- Migrations: numbered SQL files embedded in the binary and applied at startup inside one transaction, tracked with `PRAGMA user_version`. Before applying any migration the server writes `priscus.db.pre-v<N>` with `VACUUM INTO` (mode 0600, the newest three kept), so an upgrade can always be rolled back. From v1.0.0 `0001_init.sql` is frozen and a test enforces it.
 - Timestamps are `INTEGER` Unix seconds in UTC everywhere.
 
 ### 7.3 Module map (`crates/server/src`)
 
 | Module | Owns |
 | --- | --- |
-| `main.rs` | CLI (`serve`, `migrate`, `backup`, `user …`, `host …`, `check-config`), startup, job spawning |
+| `main.rs` | CLI (`serve`, `migrate`, `backup`, `check-db`, `user …`, `host …`, `check-config`), startup, job spawning |
 | `config.rs` | `server.toml` parsing and defaults |
 | `db/` | Connection setup, migrations, the writer/reader split |
 | `auth/` | Passwords (argon2id), sessions, personal API tokens, host tokens, `Viewer` |
@@ -378,6 +378,7 @@ Validation rejects the report with 400 and a precise message when any of these f
 | `rules.rs` | Rule validation and matching |
 | `alerts.rs` | Alert rule matching, gap recording, digest scheduling, email rendering |
 | `mail.rs` | The `Channel` trait, the SMTP channel, the outbox worker |
+| `housekeeping.rs` | The daily cleanup job (§8.8) |
 | `jobs.rs` | Periodic task loop and the cycle status shown in the UI |
 | `assets.rs` | Embedded SPA, cache headers, SPA fallback |
 
@@ -528,7 +529,7 @@ All jobs are `tokio` tasks in the same process. Each records its last run, durat
 | stale-check | 15 min | Stale episodes → alert matching |
 | alert-dispatch | 1 min | §8.7 delivery |
 | outbox | 1 min | Send pending mail |
-| housekeeping | daily 03:00 UTC | Delete changes older than `retention.changes` (default 365 d), expired sessions and tokens, sent outbox rows older than 30 d, alert items for gaps that no longer exist (older than 30 d), unreferenced packages and upstream rows, empty environments, expired snoozes older than 30 d; then `PRAGMA optimize` and `PRAGMA incremental_vacuum` |
+| housekeeping | daily 03:00 UTC | In batches of 500 rows per write transaction: delete changes older than `retention.changes` (default 365 d), expired sessions, expired invite and reset links, outbox rows older than 30 d (sent or given up), repo-index entries no source without candidates asks for, upstream rows and packages nothing references; then `PRAGMA optimize`. Not yet done: alert items for vanished gaps, empty environments, expired snoozes older than 30 d |
 
 ---
 
@@ -744,7 +745,7 @@ CREATE TABLE alert_items (
   suppressed INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (rule_id, gap_key)
 ) WITHOUT ROWID;
-CREATE INDEX alert_items_unsent ON alert_items(rule_id) WHERE sent_at IS NULL;
+CREATE INDEX alert_items_unsent ON alert_items(rule_id) WHERE sent_at IS NULL AND suppressed = 0;
 
 CREATE TABLE outbox (
   id              INTEGER PRIMARY KEY,

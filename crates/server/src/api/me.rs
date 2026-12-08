@@ -130,6 +130,13 @@ pub async fn patch(
                  WHERE id = :id",
                 named_params! { ":name": name, ":zone": time_zone, ":hash": new_hash, ":id": user_id },
             )?;
+            if time_zone.is_some() {
+                // The dispatcher schedules digests again in the new zone.
+                conn.execute(
+                    "UPDATE alert_rules SET next_send_at = NULL WHERE user_id = :id",
+                    named_params! { ":id": user_id },
+                )?;
+            }
             if new_hash.is_some() {
                 session::delete_others(conn, user_id, current_cookie.as_deref())?;
             }

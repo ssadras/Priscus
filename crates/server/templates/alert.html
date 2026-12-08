@@ -1,0 +1,11 @@
+<!doctype html>
+<html>
+<body style="font-family: sans-serif; color: #1c1c1c;">
+<h2 style="font-size: 18px;">{{ headline }}</h2>
+<table cellpadding="4" style="border-collapse: collapse;">
+{% for (label, value) in rows %}<tr><td style="color: #666;">{{ label }}</td><td>{{ value }}</td></tr>
+{% endfor %}</table>
+<p><a href="{{ link }}">Open in Priscus</a></p>
+<p style="color: #666; font-size: 12px;">You get this because of your alert rule "{{ rule }}". <a href="{{ alerts_url }}">Change it</a>.</p>
+</body>
+</html>

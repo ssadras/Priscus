@@ -1,0 +1,12 @@
+<!doctype html>
+<html>
+<body style="font-family: sans-serif; color: #1c1c1c;">
+<h2 style="font-size: 18px;">{{ headline }}</h2>
+{% for group in groups %}<h3 style="font-size: 15px; margin-bottom: 4px;"><a href="{{ group.url }}">{{ group.title }}</a></h3>
+<ul style="margin-top: 0;">
+{% for line in group.lines %}<li>{% if let Some(url) = line.url %}<a href="{{ url }}">{{ line.text }}</a>{% else %}{{ line.text }}{% endif %}</li>
+{% endfor %}</ul>
+{% endfor %}<p><a href="{{ base_url }}">Open Priscus</a></p>
+<p style="color: #666; font-size: 12px;">You get this because of your alert rule "{{ rule }}". <a href="{{ alerts_url }}">Change it</a>.</p>
+</body>
+</html>

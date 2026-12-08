@@ -1,3 +1,4 @@
+pub mod alerts;
 pub mod api;
 pub mod assets;
 pub mod auth;
@@ -6,7 +7,9 @@ pub mod db;
 pub mod downloads;
 pub mod drift;
 pub mod ecosystem;
+pub mod housekeeping;
 pub mod ingest;
+pub mod mail;
 pub mod resolve;
 pub mod rules;
 

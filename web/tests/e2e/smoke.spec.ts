@@ -91,3 +91,36 @@ test('ignore a package from the host view and manage it in the rules list', asyn
   await row.getByRole('button', { name: 'Delete rule for curl' }).click();
   await expect(page.getByText('No rules match.')).toBeVisible();
 });
+
+test('create, edit and delete an alert rule', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('admin@example.com');
+  await page.getByLabel('Password').fill('correct horse battery');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.getByRole('link', { name: 'Alerts' }).click();
+  await expect(page.getByRole('heading', { name: 'My alerts' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Weekly summary/ })).toContainText('weekly digest');
+
+  await page.getByRole('button', { name: 'New alert rule' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Name', { exact: true }).fill('Staging majors');
+  await dialog.getByLabel('Chosen hosts').check();
+  await dialog.getByLabel('Environment staging').check();
+  await dialog.getByLabel('Send').selectOption('immediate');
+  await dialog.getByRole('button', { name: 'Save rule' }).click();
+  await expect(dialog).toBeHidden();
+  const row = page.getByRole('row', { name: /Staging majors/ });
+  await expect(row).toContainText('right away');
+
+  await row.getByRole('button', { name: 'Edit alert rule Staging majors' }).click();
+  await dialog.getByLabel('Name', { exact: true }).fill('Staging patches');
+  await dialog.getByLabel('Minimum drift').selectOption('patch');
+  await dialog.getByRole('button', { name: 'Save rule' }).click();
+  await expect(dialog).toBeHidden();
+  const edited = page.getByRole('row', { name: /Staging patches/ });
+  await expect(edited).toContainText('Any drift');
+
+  await edited.getByRole('button', { name: 'Delete alert rule Staging patches' }).click();
+  await expect(page.getByRole('row', { name: /Staging patches/ })).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /Weekly summary/ })).toBeVisible();
+});

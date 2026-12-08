@@ -1,0 +1,9 @@
+{{ headline }}
+{% for group in groups %}
+{{ group.title }}
+{% for line in group.lines -%}
+  - {{ line.text }}
+{% endfor %}{% endfor %}
+Open Priscus: {{ base_url }}
+
+You get this because of your alert rule "{{ rule }}". Change it at {{ alerts_url }}

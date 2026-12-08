@@ -5,7 +5,7 @@ use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, header};
 use flate2::read::GzDecoder;
-use priscus_report::{FORMAT, Report, supported};
+use priscus_report::{FORMAT, OLDEST_SUPPORTED_FORMAT, Report, supported, upgrade};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -90,19 +90,19 @@ fn parse(body: &[u8], is_gzip: bool) -> Result<Report, ApiError> {
         body.to_vec()
     };
 
-    let report = match serde_json::from_slice::<Report>(&json) {
-        Ok(report) => report,
-        Err(error) => {
-            // A newer format may differ in shape, so name the format before blaming the JSON.
-            return Err(match serde_json::from_slice::<FormatOnly>(&json) {
-                Ok(FormatOnly { format }) if !supported(format) => unsupported_format(format),
-                _ => ApiError::BadRequest(format!("invalid report: {error}")),
-            });
-        }
-    };
-    if !supported(report.format) {
-        return Err(unsupported_format(report.format));
+    let invalid =
+        |error: serde_json::Error| ApiError::BadRequest(format!("invalid report: {error}"));
+    // A newer format may differ in shape, so name the format before blaming the JSON.
+    let FormatOnly { format } = serde_json::from_slice(&json).map_err(invalid)?;
+    if !supported(format) {
+        return Err(unsupported_format(format));
     }
+    let report = if format == FORMAT {
+        serde_json::from_slice(&json)
+    } else {
+        upgrade(serde_json::from_slice(&json).map_err(invalid)?)
+    }
+    .map_err(invalid)?;
     validate(&report).map_err(ApiError::BadRequest)?;
     Ok(report)
 }
@@ -114,7 +114,7 @@ struct FormatOnly {
 
 fn unsupported_format(format: u32) -> ApiError {
     ApiError::UnsupportedFormat(format!(
-        "report format {format} is not supported, this server accepts format {FORMAT}"
+        "report format {format} is not supported, this server accepts format {FORMAT} and format {OLDEST_SUPPORTED_FORMAT}"
     ))
 }
 

@@ -205,7 +205,7 @@ CREATE TABLE alert_items (
   suppressed INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (rule_id, gap_key)
 ) WITHOUT ROWID;
-CREATE INDEX alert_items_unsent ON alert_items(rule_id) WHERE sent_at IS NULL;
+CREATE INDEX alert_items_unsent ON alert_items(rule_id) WHERE sent_at IS NULL AND suppressed = 0;
 
 CREATE TABLE outbox (
   id              INTEGER PRIMARY KEY,

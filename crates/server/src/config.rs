@@ -88,8 +88,9 @@ pub struct Smtp {
     pub host: String,
     pub port: u16,
     pub security: SmtpSecurity,
-    pub username: String,
-    pub password_file: PathBuf,
+    /// Both or neither: without them the relay is used unauthenticated.
+    pub username: Option<String>,
+    pub password_file: Option<PathBuf>,
     pub from: String,
 }
 
@@ -198,6 +199,11 @@ impl Config {
             if limit.rps == 0 || limit.concurrency == 0 {
                 bail!("resolver.limits.{registry}: rps and concurrency must be at least 1");
             }
+        }
+        if let Some(smtp) = &config.smtp
+            && smtp.username.is_some() != smtp.password_file.is_some()
+        {
+            bail!("smtp.username and smtp.password_file go together");
         }
         if config.runtime.worker_threads == 0 {
             bail!("runtime.worker_threads must be at least 1");

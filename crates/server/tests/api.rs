@@ -687,7 +687,7 @@ async fn status_reports_the_resolver_and_failed_lookups() {
     let Seeded { world, ada, .. } = seeded().await;
     assert_eq!(
         world.get(&ada, "/api/v1/status").await.ok(),
-        json!({ "resolver": null, "upstream_errors": 0 })
+        json!({ "resolver": null, "upstream_errors": 0, "outbox_queued": 0, "outbox_given_up": 0 })
     );
     world
         .db
@@ -714,7 +714,9 @@ async fn status_reports_the_resolver_and_failed_lookups() {
                 "checked": 5,
                 "errors": 1
             },
-            "upstream_errors": 1
+            "upstream_errors": 1,
+            "outbox_queued": 0,
+            "outbox_given_up": 0
         })
     );
 }

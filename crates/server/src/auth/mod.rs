@@ -58,7 +58,9 @@ pub fn create_user(
          VALUES (:email, :name, :hash, :admin, :now)",
         named_params! { ":email": email, ":name": name, ":hash": password_hash, ":admin": is_admin, ":now": now },
     )?;
-    Ok(conn.last_insert_rowid())
+    let user_id = conn.last_insert_rowid();
+    crate::alerts::create_starter_rule(conn, user_id, now)?;
+    Ok(user_id)
 }
 
 /// Returns the host id and its token. The token is not stored and cannot be shown again.

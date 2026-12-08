@@ -80,6 +80,8 @@ struct Setup {
     hosts: Vec<Host>,
     /// One rule per host, set by its first owner.
     rules: Vec<i64>,
+    /// Each user's starter alert rule.
+    alert_rules: Vec<i64>,
 }
 
 /// A rule that hides nothing: the common package is a minor behind, never a patch.
@@ -115,12 +117,33 @@ async fn setup() -> Setup {
             .await;
         rules.push(created.ok()["id"].as_i64().unwrap());
     }
+    let mut alert_rules = Vec::new();
+    for user in &users {
+        let listed = world.get(user, "/api/v1/alert-rules").await.ok();
+        alert_rules.push(listed[0]["id"].as_i64().unwrap());
+    }
     Setup {
         world,
         users,
         hosts,
         rules,
+        alert_rules,
     }
+}
+
+/// A valid alert rule that watches `host` and nothing else.
+fn alert_rule_body(host: &Host) -> Value {
+    json!({
+        "name": "watch",
+        "hosts": { "kind": "chosen", "hosts": [host.id], "environments": [] },
+        "ecosystems": [],
+        "packages": [],
+        "min_drift": "patch",
+        "include_stale": true,
+        "timing": "daily",
+        "layout": "host",
+        "muted_until": null,
+    })
 }
 
 /// Every probe the table holds for one route, or `None` if the route is not in the table.
@@ -130,6 +153,7 @@ fn probes(
     hosts: &[Host],
     users: &[Account],
     rules: &[i64],
+    alert_rules: &[i64],
 ) -> Option<Vec<Probe>> {
     let everyone = |expected: StatusCode| -> Vec<Probe> {
         (0..users.len())
@@ -378,6 +402,55 @@ fn probes(
             probes.extend(tokens_refused(&path, body));
             probes
         }
+        ("GET", "/api/v1/alert-rules") => everyone(StatusCode::OK),
+        ("POST", "/api/v1/alert-rules") => {
+            let mut probes = Vec::new();
+            for user in 0..users.len() {
+                for (index, host) in hosts.iter().enumerate() {
+                    let expected = if sees(user, index) {
+                        StatusCode::OK
+                    } else {
+                        StatusCode::NOT_FOUND
+                    };
+                    let body = alert_rule_body(host);
+                    probes.push(probe(
+                        Who::Session(user),
+                        method,
+                        path,
+                        Some(body),
+                        expected,
+                    ));
+                }
+            }
+            probes
+        }
+        // Alert rules are private: only their owner gets past 404.
+        ("PATCH" | "DELETE", "/api/v1/alert-rules/{id}") => {
+            let mut probes = Vec::new();
+            for user in 0..users.len() {
+                for (owner, rule) in alert_rules.iter().enumerate() {
+                    let path = format!("/api/v1/alert-rules/{rule}");
+                    let (expected, body) = match (owner == user, *method == Method::DELETE) {
+                        (false, _) => (StatusCode::NOT_FOUND, Some(alert_rule_body(&hosts[0]))),
+                        (true, true) => (StatusCode::NO_CONTENT, None),
+                        (true, false) => (
+                            StatusCode::OK,
+                            Some(alert_rule_body(
+                                &hosts[HOSTS
+                                    .iter()
+                                    .position(|(_, owners, ..)| owners.contains(&user))
+                                    .expect("every user owns a host")],
+                            )),
+                        ),
+                    };
+                    probes.push(Probe {
+                        destructive: owner == user && *method == Method::DELETE,
+                        ..probe(Who::Session(user), method, &path, body, expected)
+                    });
+                }
+            }
+            probes
+        }
         ("GET", "/api/v1/rules") => everyone(StatusCode::OK),
         ("POST", "/api/v1/rules") => per_host(
             "/api/v1/rules",
@@ -468,11 +541,12 @@ async fn no_route_shows_a_host_to_a_user_who_cannot_see_it() {
         users,
         hosts,
         rules,
+        alert_rules,
     } = setup().await;
 
     let mut table = Vec::new();
     for (method, path) in routes() {
-        let found = probes(&method, path, &hosts, &users, &rules)
+        let found = probes(&method, path, &hosts, &users, &rules, &alert_rules)
             .unwrap_or_else(|| panic!("{method} {path} is missing from the visibility table"));
         table.extend(found);
     }

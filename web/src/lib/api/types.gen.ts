@@ -10,6 +10,26 @@ export type AdminUser = { id: number, email: string, name: string, is_admin: boo
  */
 invite_pending: boolean, created_at: string, };
 
+export type AlertRuleDetail = { id: number, settings: AlertRuleSettings, 
+/**
+ * When the next digest goes out; `None` for immediate rules and until it is scheduled.
+ */
+next_send_at: string | null, created_at: string, };
+
+export type AlertRuleSettings = { name: string, hosts: HostChoice, 
+/**
+ * Empty means every ecosystem.
+ */
+ecosystems: Array<string>, 
+/**
+ * `ecosystem:name`. Empty means every package.
+ */
+packages: Array<string>, min_drift: MinDrift, include_stale: boolean, timing: Timing, layout: Layout, 
+/**
+ * RFC 3339. While it is in the future the rule records matches but sends nothing.
+ */
+muted_until: string | null, };
+
 export type ApiToken = { id: number, name: string | null, created_at: string, last_used_at: string | null, };
 
 export type AppliedRule = { id: number, effect: Effect, reason: string | null, };
@@ -60,6 +80,8 @@ apt_lists_updated_at: string | null, counts: Counts, errors: Array<CollectorErro
 
 export type HostChanges = { name?: string, access?: Access, };
 
+export type HostChoice = { "kind": "visible" } | { "kind": "mine" } | { "kind": "chosen", hosts: Array<number>, environments: Array<string>, };
+
 export type HostPackages = { host: Host, sources: Array<HostSource>, };
 
 export type HostSource = { id: number, kind: string, ecosystem: string, container: string | null, app: string | null, location: string, error: string | null, counts: Counts, packages: Array<InstalledPackage>, };
@@ -74,7 +96,11 @@ link: string, };
 
 export type InviteDetails = { email: string, name: string, };
 
+export type Layout = "host" | "package";
+
 export type LoginRequest = { email: string, password: string, };
+
+export type MinDrift = "patch" | "minor" | "major";
 
 export type NewApiToken = { name: string, };
 
@@ -176,7 +202,17 @@ resolver: ResolverRun | null,
 /**
  * Packages on visible hosts whose last registry lookup failed.
  */
-upstream_errors: number, };
+upstream_errors: number, 
+/**
+ * Emails waiting to be sent or retried.
+ */
+outbox_queued: number, 
+/**
+ * Emails that failed for 24 hours and will not be tried again.
+ */
+outbox_given_up: number, };
+
+export type Timing = "immediate" | "daily" | "weekly";
 
 export type UpstreamDetail = { status: UpstreamStatus, error: string | null, 
 /**

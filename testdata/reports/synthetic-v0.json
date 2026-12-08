@@ -1,0 +1,35 @@
+{
+  "format": 0,
+  "agent_version": "0.2.0",
+  "generated_at": "2026-12-06T10:15:00Z",
+  "host": {
+    "hostname": "web-01",
+    "environment": "cloud",
+    "arch": "amd64",
+    "os": { "id": "debian", "version_id": "13", "codename": "trixie", "name": "Debian GNU/Linux 13 (trixie)" },
+    "kernel_running": "6.12.9-amd64",
+    "kernel_installed": ["6.12.9-amd64", "6.12.12-amd64"],
+    "reboot_required": true
+  },
+  "sources": [
+    {
+      "kind": "system",
+      "ecosystem": "deb",
+      "location": "/",
+      "read_from": "/var/lib/dpkg/status",
+      "packages": [
+        { "name": "curl", "installed": "8.11.1-1", "candidate": "8.11.1-1+deb13u1", "arch": "amd64" },
+        { "name": "bash", "installed": "5.2.37-2", "arch": "amd64" }
+      ]
+    },
+    {
+      "kind": "app",
+      "ecosystem": "npm",
+      "location": "/srv/api",
+      "app": "/srv/api",
+      "read_from": "/srv/api/node_modules",
+      "packages": [{ "name": "express", "installed": "4.21.2", "direct": true }]
+    }
+  ],
+  "errors": []
+}

@@ -495,6 +495,39 @@ async fn unsupported_format_is_rejected_with_the_supported_one_named() {
 }
 
 #[tokio::test]
+async fn a_format_0_report_is_stored_like_a_current_one() {
+    let fixture = fixture().await;
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../testdata/reports/synthetic-v0.json"
+    );
+    let mut body: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    body["host"]["hostname"] = json!("web-01.example.com");
+
+    accepted(&fixture, &body, false).await;
+
+    assert_eq!(count(&fixture, "SELECT COUNT(*) FROM installed").await, 3);
+    let kernel: String = fixture
+        .db
+        .read(|conn| conn.query_row("SELECT kernel_running FROM hosts", [], |row| row.get(0)))
+        .await
+        .unwrap();
+    assert_eq!(kernel, "6.12.9-amd64");
+    let version: String = fixture
+        .db
+        .read(|conn| {
+            conn.query_row(
+                "SELECT version FROM installed i JOIN packages p ON p.id = i.package_id WHERE p.name = 'curl'",
+                [],
+                |row| row.get(0),
+            )
+        })
+        .await
+        .unwrap();
+    assert_eq!(version, "8.11.1-1");
+}
+
+#[tokio::test]
 async fn too_long_package_name_is_a_bad_request() {
     let fixture = fixture().await;
     let name = "n".repeat(257);

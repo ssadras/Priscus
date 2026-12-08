@@ -1,0 +1,8 @@
+{{ headline }}
+
+{% for (label, value) in rows -%}
+{{ label }}: {{ value }}
+{% endfor %}
+{{ link }}
+
+You get this because of your alert rule "{{ rule }}". Change it at {{ alerts_url }}

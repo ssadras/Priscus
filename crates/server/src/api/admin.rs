@@ -117,6 +117,7 @@ pub async fn post(
                 named_params! { ":email": email, ":name": name, ":admin": is_admin, ":now": now },
             )?;
             let user_id = conn.last_insert_rowid();
+            crate::alerts::create_starter_rule(conn, user_id, now)?;
             let invite_token = link::issue(conn, user_id, Purpose::Invite, now)?;
             let user = users(conn, Some(user_id))?
                 .pop()
