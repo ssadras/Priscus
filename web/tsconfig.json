@@ -1,0 +1,6 @@
+{
+  "extends": "$app/tsconfig",
+  "include": ["src", "tests", "*.ts", "*.js"],
+  "exclude": ["src/service-worker"],
+  "compilerOptions": { "noUncheckedIndexedAccess": true }
+}

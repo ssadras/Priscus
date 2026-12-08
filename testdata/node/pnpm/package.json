@@ -1,0 +1,1 @@
+{"name":"portal","version":"2.0.0","private":true,"dependencies":{"debug":"4.3.4","@sindresorhus/is":"4.6.0"},"devDependencies":{"mime":"1.6.0"}}

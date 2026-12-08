@@ -1,0 +1,80 @@
+{
+  "info": {
+    "name": "requests",
+    "version": "2.34.2"
+  },
+  "releases": {
+    "2.31.0": [
+      {
+        "upload_time_iso_8601": "2023-05-22T15:12:42.313790Z",
+        "yanked": false,
+        "requires_python": ">=3.7"
+      },
+      {
+        "upload_time_iso_8601": "2023-05-22T15:12:44.175995Z",
+        "yanked": false,
+        "requires_python": ">=3.7"
+      }
+    ],
+    "2.32.0": [
+      {
+        "upload_time_iso_8601": "2024-05-20T16:08:19.530618Z",
+        "yanked": true,
+        "requires_python": ">=3.8"
+      },
+      {
+        "upload_time_iso_8601": "2024-05-20T16:11:48.306524Z",
+        "yanked": true,
+        "requires_python": ">=3.8"
+      }
+    ],
+    "2.32.1": [
+      {
+        "upload_time_iso_8601": "2024-05-20T22:08:45.850542Z",
+        "yanked": true,
+        "requires_python": ">=3.8"
+      },
+      {
+        "upload_time_iso_8601": "2024-05-20T22:08:48.995460Z",
+        "yanked": true,
+        "requires_python": ">=3.8"
+      }
+    ],
+    "2.32.3": [
+      {
+        "upload_time_iso_8601": "2024-05-29T15:37:47.027275Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      },
+      {
+        "upload_time_iso_8601": "2024-05-29T15:37:49.536140Z",
+        "yanked": false,
+        "requires_python": ">=3.8"
+      }
+    ],
+    "2.32.5": [
+      {
+        "upload_time_iso_8601": "2025-08-18T20:46:00.542304Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      },
+      {
+        "upload_time_iso_8601": "2025-08-18T20:46:02.573425Z",
+        "yanked": false,
+        "requires_python": ">=3.9"
+      }
+    ],
+    "2.34.2": [
+      {
+        "upload_time_iso_8601": "2026-05-14T19:25:26.443000Z",
+        "yanked": false,
+        "requires_python": ">=3.10"
+      },
+      {
+        "upload_time_iso_8601": "2026-05-14T19:25:27.735762Z",
+        "yanked": false,
+        "requires_python": ">=3.10"
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+build
+.svelte-kit
+pnpm-lock.yaml
+test-results
+src/lib/api/types.gen.ts

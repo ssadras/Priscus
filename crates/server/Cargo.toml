@@ -1,0 +1,39 @@
+[package]
+name = "priscus-server"
+description = "Priscus server: ingests reports, resolves upstream versions, serves the dashboard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+argon2 = "0.6.0"
+axum = "0.8.9"
+base64 = "0.23.1"
+clap = { version = "4.6.10", features = ["derive"] }
+flate2 = { workspace = true }
+getrandom = "0.4.3"
+jiff = "1.1.0"
+priscus-report.workspace = true
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip", "system-proxy"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+semver = "1"
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+sha2 = "0.11.3"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+toml.workspace = true
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["fmt", "json", "env-filter"] }
+ts-rs = { version = "12", default-features = false, features = ["serde-compat"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+
+[build-dependencies]
+brotli = "9.1.5"
+flate2 = { workspace = true }

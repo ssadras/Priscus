@@ -1,0 +1,20 @@
+[Unit]
+Description=Priscus agent: report installed packages and apps
+Documentation=https://github.com/ssadras/Priscus
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=priscus-agent
+ExecStart=/usr/local/bin/priscus-agent run
+
+# Reading other users' /proc entries and app directories needs these two;
+# install-agent.sh --minimal removes them with a drop-in.
+AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ReadOnlyPaths=/

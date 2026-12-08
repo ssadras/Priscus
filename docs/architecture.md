@@ -195,10 +195,10 @@ On kernels without `openat2`, `Root` falls back to resolving symlinks component 
 **dpkg + apt (`deb`)**, on the host:
 
 - Installed packages and versions come from parsing `/var/lib/dpkg/status` directly: entries with `Status: install ok installed`, keeping `Package`, `Version`, `Architecture`. This is fast and needs no subprocess.
-- Candidates and repo come from running `apt list --installed` with `LANG=C`, which gives `name/suite[,…] installed arch [installed,upgradable to: candidate]`. apt applies the host's own pinning and priorities, so the result matches `apt list --upgradable` exactly (acceptance check 2). The agent never runs `apt update`. It reports the mtime of `/var/lib/apt/lists` as `lists_updated_at`, so the UI can warn when apt metadata is old.
+- Candidates and repo are computed in the agent from `/var/lib/apt/lists/*_Packages`, with no subprocess. Each file is streamed paragraph by paragraph, and only versions of installed packages are kept. The `Release` or `InRelease` header next to a list gives its `Suite`, `NotAutomatic` and `ButAutomaticUpgrades`. Priorities follow apt_preferences(5): installed 100, normal repositories 500, `NotAutomatic` 1 (100 with `ButAutomaticUpgrades`), `APT::Default-Release` 990, and the pins in `/etc/apt/preferences` and `preferences.d` (`Package` names and globs, `Pin: release`, `version` and `origin`). The highest priority wins, then the highest version, and below priority 1000 an installed version is never downgraded. Unsupported pin forms (regular expressions, character classes) are logged and ignored. The result matches `apt-cache policy` and `apt list --upgradable` (acceptance check 2). The reason for not asking apt: its cache needs about 80 MB on a real host, which breaks the footprint budget (§5.9). Compressed lists (`Acquire::GzipIndexes`) are not read, because the agent links no decompressor. Without readable lists, packages have no candidate. The agent never runs `apt update`. It reports the mtime of `/var/lib/apt/lists` as `lists_updated_at`, so the UI can warn when apt metadata is old.
 - OS release from `os-release`, configured repos from `sources.list` and `sources.list.d/*.{list,sources}` (one-line and deb822 formats) (A8). Kernel: `uname -r` plus installed `linux-image-*` versions. `reboot_required` is set when `/run/reboot-required` exists or the newest installed kernel differs from the running one (D5).
 
-**dpkg (`deb`) in containers**: same status parsing through `Root`. There is no apt subprocess, because the agent never execs inside a container. If the container still has `/var/lib/apt/lists/*_Packages`, the agent computes candidates from them (highest version per name and arch, honoring `NotAutomatic` in Release files). Otherwise it sends no candidate, and the server resolves from the repo index (§8.4).
+**dpkg (`deb`) in containers**: same status parsing and the same candidate code through `Root`, so a container's `/var/lib/apt/lists` and `/etc/apt` are read like the host's. The agent never execs inside a container. If the container has no uncompressed lists, it sends no candidate, and the server resolves from the repo index (§8.4).
 
 **apk (`apk`)**: parses `/lib/apk/db/installed` (`P:` name, `V:` version, `o:` origin) and reports `/etc/apk/repositories` plus `/etc/alpine-release`. There are no candidates on the agent; the server resolves them from the repo index.
 
@@ -255,9 +255,9 @@ The report is built in memory as `priscus_report::Report`, serialized with `serd
 | Item | Budget | How |
 | --- | --- | --- |
 | Binary | ≤ 5 MB | musl static, `opt-level="s"`, `lto`, `strip`, `panic="abort"` |
-| Peak RSS (agent process) | ≤ 30 MB | Sequential collectors, streaming parsers for dpkg status and package lists, no async runtime |
-| Peak RSS incl. `apt list` child | ≤ 50 MB | apt runs alone, while nothing else is held in memory |
-| Wall time, typical host | ≤ 10 s (limit 30 s) | One apt call, one systemctl call, one dpkg-query call; directory walks read only the metadata files |
+| Peak RSS (agent process) | ≤ 30 MB | Sequential collectors, streaming parsers for dpkg status and package lists (apt candidates included), no async runtime |
+| Peak RSS of the whole run | ≤ 50 MB | No subprocesses for packages: apt's own cache would need about 80 MB on a real host |
+| Wall time, typical host | ≤ 10 s (limit 30 s) | One systemctl call, one dpkg-query call; apt lists are streamed once, and directory walks read only the metadata files |
 
 These are checked in CI (implementation plan, acceptance check 8).
 
@@ -397,7 +397,8 @@ Validation rejects the report with 400 and a precise message when any of these f
       - **Source with `error`**: keep its existing installed rows untouched. It shows as broken with its last known packages, not as empty.
       - **Otherwise**: load the existing rows into a `HashMap<(package_id, version), row>`, upsert package identities, and diff. If a package's only version changed, record one `upgraded` or `downgraded` change; otherwise record `added` and `removed`. Update `candidate` and `repo` on unchanged rows.
    3. Sources present before but missing now are deleted (`source_removed` change), **unless** the report carries a collector-level error for that source's scope (`system`, `apps`, `containers`). A broken container runtime must not look like every container stopped.
-4. After commit: run `drift::recompute(Host)` for this host. Package IDs with no upstream data go to the resolver through a `tokio::sync::Notify`. Alert evaluation runs for the host's gaps. These steps run in a spawned task, so the agent gets `200 {"host": "<name>"}` as soon as the snapshot is stored.
+   4. Run `drift::recompute(Host)` for this host in the same transaction. It takes milliseconds, and the snapshot and its drift then always change together.
+4. After commit: package IDs with no upstream data go to the resolver through a `tokio::sync::Notify`, and alert evaluation runs for the host's gaps in a spawned task. The agent gets `200 {"host": "<name>"}` as soon as the snapshot is stored.
 
 ### 8.2 The `Ecosystem` trait (extension point)
 
@@ -909,7 +910,7 @@ The server runs as the `priscus` system user with systemd hardening: `ProtectSys
 
 | Data | Needs |
 | --- | --- |
-| dpkg status, apt list, os-release, apk db on the host | an unprivileged user |
+| dpkg status, apt lists, os-release, apk db on the host | an unprivileged user |
 | App directories | read access (group membership or `CAP_DAC_READ_SEARCH`) |
 | systemd service list | an unprivileged user |
 | `/proc/<pid>/exe`, `/proc/<pid>/cwd` of other users' processes | `CAP_SYS_PTRACE` |

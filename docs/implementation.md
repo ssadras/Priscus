@@ -38,8 +38,9 @@ priscus/
 │   │   │   ├── host.rs         # os-release, kernel, reboot flag
 │   │   │   ├── system/         # SystemCollector impls
 │   │   │   │   ├── mod.rs      # trait + registry
-│   │   │   │   ├── dpkg.rs     # status parser + in-container candidates from lists
-│   │   │   │   ├── apt.rs      # `apt list --installed`, sources.list parsing
+│   │   │   │   ├── dpkg.rs     # status parser
+│   │   │   │   ├── apt.rs      # candidates from /var/lib/apt/lists (apt/: lists, Release, pins), sources.list parsing
+│   │   │   │   ├── debversion.rs # Debian version ordering (a copy: the agent must not use the server)
 │   │   │   │   └── apk.rs
 │   │   │   ├── apps/           # AppCollector impls + discovery
 │   │   │   │   ├── mod.rs      # trait + registry + AppCandidate
@@ -87,7 +88,7 @@ priscus/
 │   └── tests/                  # vitest unit + playwright e2e
 ├── testdata/                   # real sample files, shared by agent and server tests
 │   ├── dpkg/                   # status files from Debian 12/13, Ubuntu 24.04
-│   ├── apt/                    # `apt list --installed` captures + sources files
+│   ├── apt/                    # trimmed Ubuntu apt tree (lists, preferences, dpkg status) + sources files
 │   ├── apk/                    # installed db + APKINDEX samples
 │   ├── python/                 # venv trees with dist-info / egg-info / INSTALLER variants
 │   ├── node/                   # node_modules trees (npm, nested, scoped, pnpm)
@@ -293,7 +294,7 @@ Tests stay as plain as the code. No mocking frameworks: the seams are real files
 Each collector runs against fixture trees in `testdata/`, used as a `Root`, and its output is compared with expected JSON committed next to the fixture. Fixtures are real captures from real systems, trimmed but not hand-written. Required cases:
 
 - dpkg: Debian 12, Debian 13, Ubuntu 24.04 status files, half-installed and deinstalled entries, multi-arch.
-- apt: `apt list --installed` captures with upgradable, held and local-only packages; one-line and deb822 sources.
+- apt: a trimmed real lists tree (release pocket, updates, security, NotAutomatic backports, a pins file) with upgradable, pinned, backports-only-newer and local-only packages, checked against `apt-cache policy`; one-line and deb822 sources. An ignored test compares every installed package of the machine running it with `apt-cache policy`.
 - apk: Alpine 3.20 and 3.21 installed databases.
 - python: venv with dist-info, legacy egg-info, `INSTALLER=debian` skipped, two Python minors.
 - node: npm flat tree, nested duplicate versions, scoped packages, pnpm layout, symlinked workspace package.
@@ -390,7 +391,7 @@ A few cheap items are **pulled forward** out of priority order where doing them 
 | 1.2 | **Report crate.** v1 types exactly as architecture §6.2, `FORMAT = 1`, `upgrade()` (identity for now), example reports in `testdata/reports/`. | Round-trip tests pass for all examples. |
 | 1.3 ∥ | **Version rules.** `deb.rs`, `pep440.rs` (versions + specifiers), SemVer handling in `npm.rs`; `classify` for each; vectors in `testdata/versions/`. | Acceptance check 1 passes for deb, pypi and npm. |
 | 1.4 ∥ | **Agent core.** Config, CLI, `log!`, `Root` with `openat2` and fallback, report assembly, gzip, `send.rs` with retries/backoff/`Retry-After`, exit codes. | `run --print` emits a valid empty report; send retries are proven against a local test server. |
-| 1.5 | **System collector (host).** dpkg status parser, `apt list --installed` parser, os-release. | Collector tests against dpkg and apt fixtures pass; output on a real Debian 13 matches `apt list --upgradable`. |
+| 1.5 | **System collector (host).** dpkg status parser, in-process apt candidates from the lists, os-release. | Collector tests against dpkg and apt fixtures pass; candidates on a real host match `apt-cache policy` and `apt list --upgradable`. |
 | 1.6 ∥ | **App collectors.** `python.rs`, `node.rs` (with `direct`), discovery from `apps.paths`. | Fixture tests pass, including INSTALLER skip, nested and scoped node modules, and pnpm. |
 | 1.7 ∥ | **Server core.** Config, `Db` (writer + readers, pragmas), migration runner with pre-migration backup, `0001_init.sql` (full schema from architecture §9), CLI `serve`, `migrate`, `backup`, `user add`, `host add` (prints the token). Auth: argon2id passwords, sessions, login and logout endpoints with rate limit, `Viewer`, host tokens. | Integration test: create a user, log in, `GET /me`. |
 | 1.8 | **Ingest.** `POST /reports` with limits, validation, the snapshot diff, `changes` rows, broken-source and collector-error rules, 409 ordering. | §6.3 ingest scenarios pass. A 5,000-entry report ingests in ≤ 300 ms in a release build. |
@@ -558,7 +559,7 @@ Phase = where it is delivered (↑ = pulled forward). Test = where it is proven.
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| `apt list` output format changes (apt warns it is unstable CLI) | System drift breaks on an apt upgrade | Parser tests against captures from every supported release; `LANG=C`. If apt ever breaks it, fall back to computing candidates from `/var/lib/apt/lists` (the container code path already does this). |
+| Candidate computation drifts from apt's policy (new pin syntax, new release flags) | Wrong candidates, so wrong drift on hosts | Parity check: an ignored test compares every installed package with `apt-cache policy`, run with `cargo test -p priscus-agent -- --ignored` on a Debian and an Ubuntu host with uncompressed lists before each release. Unsupported pins are logged and ignored, never guessed. `compare-apt.sh` checks the whole chain against `apt list --upgradable`. |
 | Container images have no apt lists or apk cache | No candidate | Repo-index resolution on the server (WP 2.4). |
 | `openat2` is missing on old kernels (< 5.6) | Container paths resolve wrongly | Component-wise fallback resolver in `Root`, with tests. |
 | npm packuments are huge (tens of MB for a few packages) | Memory spikes during resolution | Partial deserialization with `IgnoredAny`, 32 MB body cap, concurrency 4. The bench job watches peak RSS. |

@@ -1,0 +1,70 @@
+[
+  {
+    "kind": "app",
+    "ecosystem": "pypi",
+    "location": "/app/.venv/lib/python3.13/site-packages",
+    "app": "/app",
+    "read_from": "/app/.venv",
+    "channel": {
+      "python": "3.13"
+    },
+    "packages": [
+      {
+        "name": "charset-normalizer",
+        "version": "3.5.3"
+      },
+      {
+        "name": "idna",
+        "version": "3.21"
+      },
+      {
+        "name": "packaging",
+        "version": "26.4"
+      },
+      {
+        "name": "pip",
+        "version": "26.2.2"
+      },
+      {
+        "name": "pyfiglet",
+        "version": "0.8.post1"
+      },
+      {
+        "name": "requests",
+        "version": "2.34.2"
+      },
+      {
+        "name": "setuptools",
+        "version": "79.0.1"
+      },
+      {
+        "name": "six",
+        "version": "1.16.0"
+      },
+      {
+        "name": "urllib3",
+        "version": "1.26.20"
+      }
+    ]
+  },
+  {
+    "kind": "app",
+    "ecosystem": "pypi",
+    "location": "/other/venv/lib/python3.12/site-packages",
+    "app": "/other",
+    "read_from": "/other/venv",
+    "channel": {
+      "python": "3.12"
+    },
+    "packages": [
+      {
+        "name": "pip",
+        "version": "24.0"
+      },
+      {
+        "name": "tomli",
+        "version": "2.0.1"
+      }
+    ]
+  }
+]

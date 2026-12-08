@@ -1,0 +1,10 @@
+/target
+/web/node_modules
+/web/build
+/web/.svelte-kit
+*.db
+*.db-wal
+*.db-shm
+/dist
+/web/test-results
+/web/playwright-report
