@@ -98,16 +98,19 @@ CREATE TABLE repo_indexes (
   id         INTEGER PRIMARY KEY,
   ecosystem  TEXT NOT NULL,
   url        TEXT NOT NULL UNIQUE,
-  status     TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('ok', 'not_found', 'error')),
   error      TEXT,
   etag       TEXT,
   fetched_at INTEGER,
-  next_check_at INTEGER NOT NULL
+  next_check_at INTEGER NOT NULL,
+  failures   INTEGER NOT NULL DEFAULT 0
 );
+-- Only the packages some source asked about are kept. A NULL version records that the index
+-- was searched for the name and does not list it, so a new name is the only reason to refetch.
 CREATE TABLE repo_index_entries (
   index_id INTEGER NOT NULL REFERENCES repo_indexes(id) ON DELETE CASCADE,
   name     TEXT NOT NULL,
-  version  TEXT NOT NULL,
+  version  TEXT,
   PRIMARY KEY (index_id, name)
 ) WITHOUT ROWID;
 

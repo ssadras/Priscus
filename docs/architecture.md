@@ -416,7 +416,7 @@ pub enum Upstream {
     /// One request per package to a registry.
     Registry { fetch: fn(&Http, &str) -> BoxFuture<'_, Result<Releases, FetchError>>, limit: Limit },
     /// Host candidate first, then the source's repo indexes.
-    RepoIndex { fetch_index: fn(&Http, &RepoRef) -> BoxFuture<'_, Result<IndexStream, FetchError>> },
+    RepoIndex { index_urls: IndexUrls, fetch_index: FetchIndex, limit: Limit },
 }
 ```
 
@@ -447,7 +447,7 @@ Every outbound request sends `User-Agent: priscus/<version> (+<resolver.contact>
 ### 8.4 System package resolution (L4)
 
 - **Host candidate first.** For `deb` sources the agent reports `candidate`, and that is the latest. No mirror is queried.
-- **Repo index fallback** for sources without candidates (most containers, and every `apk` source): the source's reported repos map to index URLs (`dists/<suite>/<component>/binary-<arch>/Packages.{gz,xz}`, picking the compressed variant the repo's `Release` file lists, or `<repo>/<arch>/APKINDEX.tar.gz`). Each **index** is fetched once per `cache_ttl`, shared by every source that uses it, streamed and decompressed (`flate2`, `lzma-rs`, `tar`), and stored as `(name, version)` rows. The latest for a package is the highest version across the source's indexes. Container pinning files are not evaluated; that is a documented limitation.
+- **Repo index fallback** for rows without a candidate in sources that report none (most containers, and every `apk` source). A source's reported repos map to index URLs (`dists/<suite>/<component>/binary-<arch>/Packages.{gz,xz}`, read from the suite's `InRelease` or `Release`, gzip preferred because its window is 32 KiB; or `<repo>/<arch>/APKINDEX.tar.gz`), with the arch from the host. A source that reports no repos (distroless) uses its distribution's default archives, derived from the OS `id` and `version_id` (Debian, Ubuntu, Alpine); an unknown distribution resolves nothing and shows `unknown`. Each **index** is fetched once per `cache_ttl`, shared by every source that uses it, with `If-None-Match`, and unpacked while it downloads (`flate2`, `lzma-rust2`, a minimal tar walk). Only the versions of package names some source asked about are stored, and a name the stored answer was not asked about makes the index due again. The latest for a package is the highest version across the source's indexes. Signatures are not verified, and container pinning files are not evaluated; both are documented limitations.
 
 ### 8.5 Drift computation (D1–D4, L6, R1–R3)
 
@@ -637,16 +637,19 @@ CREATE TABLE repo_indexes (
   id         INTEGER PRIMARY KEY,
   ecosystem  TEXT NOT NULL,
   url        TEXT NOT NULL UNIQUE,
-  status     TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('ok', 'not_found', 'error')),
   error      TEXT,
   etag       TEXT,
   fetched_at INTEGER,
-  next_check_at INTEGER NOT NULL
+  next_check_at INTEGER NOT NULL,
+  failures   INTEGER NOT NULL DEFAULT 0
 );
+-- Only the packages some source asked about are kept. A NULL version records that the index
+-- was searched for the name and does not list it, so a new name is the only reason to refetch.
 CREATE TABLE repo_index_entries (
   index_id INTEGER NOT NULL REFERENCES repo_indexes(id) ON DELETE CASCADE,
   name     TEXT NOT NULL,
-  version  TEXT NOT NULL,
+  version  TEXT,
   PRIMARY KEY (index_id, name)
 ) WITHOUT ROWID;
 

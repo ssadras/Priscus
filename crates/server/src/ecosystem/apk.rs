@@ -1,6 +1,10 @@
-use super::upstream::Upstream;
+use super::repo_index::{self, APK_FIELDS, IndexSink};
+use super::upstream::{BoxFuture, FetchError, Http, IndexFetched, Upstream};
 use super::{Drift, Ecosystem, drift_by_position};
+use crate::config::RegistryLimit;
+use priscus_report::{Channel, Os, Repo};
 use std::cmp::Ordering;
+use std::collections::HashSet;
 
 pub struct Apk;
 
@@ -35,8 +39,73 @@ impl Ecosystem for Apk {
     }
 
     fn upstream(&self) -> Upstream {
-        Upstream::HostCandidate
+        Upstream::RepoIndex {
+            index_urls,
+            fetch_index,
+            limit: RegistryLimit {
+                rps: 2,
+                concurrency: 2,
+            },
+        }
     }
+}
+
+fn index_urls(channel: &Channel, arch: &str) -> Vec<String> {
+    // The report names architectures the Debian way; apk names these two differently.
+    let arch = match arch {
+        "amd64" => "x86_64",
+        "arm64" => "aarch64",
+        other => other,
+    };
+    let fallback;
+    let repos = if channel.repos.is_empty() {
+        fallback = channel.os.as_ref().map(default_repos).unwrap_or_default();
+        &fallback
+    } else {
+        &channel.repos
+    };
+    repos
+        .iter()
+        .filter(|repo| repo_index::is_http(&repo.uri))
+        .map(|repo| {
+            let uri = repo.uri.trim_end_matches('/');
+            format!("{uri}/{arch}/APKINDEX.tar.gz")
+        })
+        .collect()
+}
+
+/// Alpine's own repositories for the release, for images with no repositories file to report.
+fn default_repos(os: &Os) -> Vec<Repo> {
+    let mut parts = os.version_id.split('.');
+    let (Some(major), Some(minor)) = (parts.next(), parts.next()) else {
+        return Vec::new();
+    };
+    if os.id != "alpine" {
+        return Vec::new();
+    }
+    ["main", "community"]
+        .map(|repo| Repo {
+            uri: format!("https://dl-cdn.alpinelinux.org/alpine/v{major}.{minor}/{repo}"),
+            suite: None,
+            components: Vec::new(),
+        })
+        .into()
+}
+
+fn fetch_index<'a>(
+    http: &'a Http,
+    url: &'a str,
+    etag: Option<&'a str>,
+    wanted: &'a HashSet<String>,
+) -> BoxFuture<'a, Result<IndexFetched, FetchError>> {
+    let sink = IndexSink::new(APK_FIELDS, wanted, compare);
+    Box::pin(repo_index::fetch(
+        http,
+        url,
+        etag,
+        sink,
+        repo_index::unpack_apk,
+    ))
 }
 
 /// The kinds of token in a version, in apk-tools' own order: when two versions agree up to a
@@ -222,6 +291,28 @@ fn numeric_components(version: &str) -> Vec<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_source_without_repos_gets_alpines_release_repositories() {
+        let os = |id: &str, version_id: &str| Channel {
+            os: Some(Os {
+                id: id.into(),
+                version_id: version_id.into(),
+                codename: None,
+                name: "Alpine Linux".into(),
+            }),
+            ..Channel::default()
+        };
+        assert_eq!(
+            index_urls(&os("alpine", "3.21.3"), "amd64"),
+            [
+                "https://dl-cdn.alpinelinux.org/alpine/v3.21/main/x86_64/APKINDEX.tar.gz",
+                "https://dl-cdn.alpinelinux.org/alpine/v3.21/community/x86_64/APKINDEX.tar.gz",
+            ]
+        );
+        assert!(index_urls(&os("wolfi", "20230201"), "amd64").is_empty());
+        assert!(index_urls(&os("alpine", "edge"), "amd64").is_empty());
+    }
     use crate::ecosystem::testing::{drift, ordering, rows};
 
     #[test]

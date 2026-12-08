@@ -14,6 +14,7 @@ clap = { version = "4.6.10", features = ["derive"] }
 flate2 = { workspace = true }
 getrandom = "0.4.3"
 jiff = "1.1.0"
+lzma-rust2 = { version = "0.26.0", default-features = false, features = ["std", "xz", "optimization"] }
 priscus-report.workspace = true
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "gzip", "system-proxy"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }

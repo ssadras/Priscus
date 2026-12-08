@@ -28,6 +28,8 @@ pub enum Scope {
 struct Input<'a> {
     installed: &'a str,
     candidate: Option<&'a str>,
+    /// The newest version in the source's repository indexes, for rows without a candidate.
+    repo_latest: Option<&'a str>,
     releases: &'a [Release],
     latest_tag: Option<&'a str>,
     /// `major.minor` of the source's Python, from its channel.
@@ -65,7 +67,7 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
         "SELECT i.id, i.package_id, p.ecosystem, i.version, i.candidate, i.direct,
                 json_extract(s.channel, '$.python'),
                 i.latest, i.latest_in_major, i.releases_behind, i.drift, i.behind_since, i.counted,
-                p.name, s.id, s.host_id, h.environment_id, i.rule_id, i.effect
+                p.name, s.id, s.host_id, h.environment_id, i.rule_id, i.effect, s.channel, h.arch
          FROM installed i
          JOIN packages p ON p.id = i.package_id
          JOIN sources s ON s.id = i.source_id
@@ -89,6 +91,8 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
                     candidate: row.get(4)?,
                     direct: row.get(5)?,
                     python: row.get(6)?,
+                    channel: row.get(19)?,
+                    arch: row.get(20)?,
                     stored: Stored {
                         latest: row.get(7)?,
                         latest_in_major: row.get(8)?,
@@ -124,6 +128,7 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
     let mut upstreams: HashMap<i64, StoredUpstream> = HashMap::new();
     let mut rules: HashMap<i64, Vec<Rule>> = HashMap::new();
     let mut owners: HashMap<i64, Vec<i64>> = HashMap::new();
+    let mut indexes: HashMap<i64, Vec<i64>> = HashMap::new();
     let mut changed = Vec::new();
     for row in rows {
         let Some(ecosystem) = ecosystem::find(&row.ecosystem) else {
@@ -136,11 +141,21 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
             rules::for_package(conn, &row.ecosystem, &row.package)
         })?;
         let host_owners = cached(&mut owners, row.host_id, || load_owners(conn, row.host_id))?;
+        let repo_latest = match row.candidate {
+            Some(_) => None,
+            None => {
+                let index_ids = cached(&mut indexes, row.source_id, || {
+                    source_indexes(conn, ecosystem, row.channel.as_deref(), row.arch.as_deref())
+                })?;
+                newest_in_indexes(conn, ecosystem, index_ids, &row.package)?
+            }
+        };
         let derived = derive(
             ecosystem,
             &Input {
                 installed: &row.version,
                 candidate: row.candidate.as_deref(),
+                repo_latest: repo_latest.as_deref(),
                 releases: &upstream.releases,
                 latest_tag: upstream.latest_tag.as_deref(),
                 python: row.python.as_deref(),
@@ -199,6 +214,8 @@ struct Row {
     candidate: Option<String>,
     direct: Option<bool>,
     python: Option<String>,
+    channel: Option<String>,
+    arch: Option<String>,
     stored: Stored,
 }
 
@@ -243,6 +260,61 @@ fn load_owners(conn: &Connection, host_id: i64) -> rusqlite::Result<Vec<i64>> {
     conn.prepare_cached("SELECT user_id FROM host_owners WHERE host_id = :host")?
         .query_map(named_params! { ":host": host_id }, |row| row.get(0))?
         .collect()
+}
+
+/// The ids of the stored indexes of the repositories the source's channel names.
+fn source_indexes(
+    conn: &Connection,
+    ecosystem: &dyn Ecosystem,
+    channel: Option<&str>,
+    arch: Option<&str>,
+) -> rusqlite::Result<Vec<i64>> {
+    let (Some(channel), Some(arch)) = (channel, arch) else {
+        return Ok(Vec::new());
+    };
+    let urls = ecosystem
+        .upstream()
+        .index_urls(channel, arch)
+        .map_err(|e| rusqlite::Error::FromSqlConversionFailure(0, Type::Text, Box::new(e)))?;
+    let mut select = conn.prepare_cached("SELECT id FROM repo_indexes WHERE url = :url")?;
+    urls.iter()
+        .filter_map(|url| {
+            select
+                .query_row(named_params! { ":url": url }, |row| row.get(0))
+                .optional()
+                .transpose()
+        })
+        .collect()
+}
+
+fn newest_in_indexes(
+    conn: &Connection,
+    ecosystem: &dyn Ecosystem,
+    index_ids: &[i64],
+    package: &str,
+) -> rusqlite::Result<Option<String>> {
+    let mut select = conn.prepare_cached(
+        "SELECT version FROM repo_index_entries WHERE index_id = :index AND name = :name",
+    )?;
+    let mut newest: Option<String> = None;
+    for index_id in index_ids {
+        let listed: Option<Option<String>> = select
+            .query_row(
+                named_params! { ":index": index_id, ":name": package },
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(Some(version)) = listed else {
+            continue;
+        };
+        let is_newer = newest
+            .as_deref()
+            .is_none_or(|known| ecosystem.compare(&version, known) == Some(Ordering::Greater));
+        if is_newer {
+            newest = Some(version);
+        }
+    }
+    Ok(newest)
 }
 
 struct StoredUpstream {
@@ -364,6 +436,7 @@ fn candidates<'a>(
     if !is_registry {
         return input
             .candidate
+            .or(input.repo_latest)
             .map(|version| Candidate {
                 version,
                 released_at: None,
@@ -411,6 +484,7 @@ mod tests {
         Input {
             installed,
             candidate: None,
+            repo_latest: None,
             releases,
             latest_tag: None,
             python: None,

@@ -1,0 +1,24 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Example
+Label: Example
+Suite: stable
+Codename: trixie
+Date: Sat, 09 Aug 2025 09:57:10 UTC
+Architectures: all amd64 arm64
+Components: main
+Description: Example archive (trixie)
+SHA256:
+ 77b6337e0f7c0e51066fc799ef6fddd6d07ac6bf867f6a4eece7b1d5f5a33d3f     4644 main/binary-amd64/Packages
+ c6cf39022041b9f7cae025aaea641bbd6ad1525fbf810d81a71dd1656aa679e0     1419 main/binary-amd64/Packages.gz
+ beb8d77011f6ac0ddabfd55e91fd3be2ce50674c2f1b29eaf7010d62645ccfc7     1472 main/binary-amd64/Packages.xz
+-----BEGIN PGP SIGNATURE-----
+
+86aiwDG8GE6vcq3H2XetVjxgPoMKmdz9ayNpHwXQGL0rA+tB87ch4B51qtBtPE2Z
+9ZvmLvwfA+oGlDDOKUwAF/OmosAxvBhOr3Ktx9l3rVY8YD6DCpnc/WsjaR8F0Bi9
+KwPrQfO3IeAedarQbTxNmfWb5i78HwPqBpQwzilMABfzpqLAMbwYTq9yrcfZd61W
+PGA+gwqZ3P1rI2kfBdAYvSsD60HztyHgHnWq0G08TZn1m+Yu/B8D6gaUMM4pTAAX
+86aiwDG8GE6vcq3H2XetVjxgPoMKmdz9ayNpHwXQGL0rA+tB87ch4B51qtBtPE2Z
+9ZvmLvwfA+oGlDDOKUwAFw==
+-----END PGP SIGNATURE-----

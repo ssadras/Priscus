@@ -3,6 +3,7 @@ pub mod deb;
 pub mod npm;
 pub mod pep440;
 pub mod pypi;
+mod repo_index;
 pub mod upstream;
 
 use std::cmp::Ordering;

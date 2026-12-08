@@ -1,0 +1,145 @@
+Package: bash
+Version: 5.2.37-2
+Installed-Size: 1367
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: base-files (>= 2.1.12), debianutils (>= 5.6-0.1)
+Description: Interactive shell in the Bourne tradition
+ The classic command interpreter,
+ with line editing and job control.
+ .
+Homepage: https://example.org/bash
+Section: shells
+Priority: optional
+Filename: pool/main/b/bash/bash_5.2.37-2_amd64.deb
+Size: 1400000
+SHA256: fccfe703b5cf8268144a154b0460d20a1b9cf844d2567498d5153b81501de8b3
+
+Package: ca-certificates
+Version: 20250419
+Installed-Size: 156
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: openssl (>= 1.1.1), debconf (>= 0.5)
+Description: Bundle of trusted certificate authorities
+Homepage: https://example.org/ca-certificates
+Section: misc
+Priority: optional
+Filename: pool/main/c/ca-certificates/ca-certificates_20250419_amd64.deb
+Size: 160000
+SHA256: 2fd226df7cb58092008c402a671d28ab58fa6f5e53d8316ea8dfa1b751bbc420
+
+Package: coreutils
+Version: 9.7-3
+Installed-Size: 3710
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libacl1 (>= 2.2.23), libc6 (>= 2.38)
+Description: Basic file, shell and text utilities
+Homepage: https://example.org/coreutils
+Section: utils
+Priority: optional
+Filename: pool/main/c/coreutils/coreutils_9.7-3_amd64.deb
+Size: 3800000
+SHA256: 0922f1dfab90e622bc4bb430530f5d7828391171b3b2dc1c89b7a2e0b88a0cf4
+
+Package: curl
+Version: 8.14.1-2
+Installed-Size: 517
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libc6 (>= 2.34), libcurl4t64 (= 8.14.1-2), zlib1g (>= 1:1.1.4)
+Description: Command line tool for transferring data with URL syntax
+Homepage: https://example.org/curl
+Section: utils
+Priority: optional
+Filename: pool/main/c/curl/curl_8.14.1-2_amd64.deb
+Size: 530000
+SHA256: 51eb7bdec6d66446b775e7b5ef8779b61f0a7bf526d90b43b12c8f313aab60e3
+
+Package: libc6
+Source: glibc
+Version: 2.41-12
+Installed-Size: 12597
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libgcc-s1
+Description: Shared C library and its runtime
+Homepage: https://example.org/libc6
+Section: libs
+Priority: optional
+Filename: pool/main/l/libc6/libc6_2.41-12_amd64.deb
+Size: 12900000
+SHA256: 7932beb1faea6bb03e3682f8e7bd587a13ed0cda2caceaa5cf01662e30602bc5
+
+Package: libcurl4t64
+Source: curl
+Version: 8.14.1-2
+Installed-Size: 820
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libc6 (>= 2.38), libssl3t64 (>= 3.0.0)
+Description: Client-side URL transfer library
+Homepage: https://example.org/libcurl4t64
+Section: libs
+Priority: optional
+Filename: pool/main/l/libcurl4t64/libcurl4t64_8.14.1-2_amd64.deb
+Size: 840000
+SHA256: d7b43f22436a4b75bee35e1806bc5cc39a80c831f2b0ed3389782baf453f7e02
+
+Package: openssl
+Version: 3.5.1-1
+Installed-Size: 1464
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libc6 (>= 2.38), libssl3t64 (>= 3.5.0)
+Description: Command line tool for TLS and cryptography
+Homepage: https://example.org/openssl
+Section: utils
+Priority: optional
+Filename: pool/main/o/openssl/openssl_3.5.1-1_amd64.deb
+Size: 1500000
+SHA256: eb9fb36bd59a6cc9ca1d990ff3507ff5971e9179393fb5c2c11b3774a7236e3d
+
+Package: python3
+Version: 3.13.5-1
+Installed-Size: 23
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: python3.13 (>= 3.13.5-1~), libpython3-stdlib (= 3.13.5-1)
+Description: Interactive high-level object-oriented language
+Homepage: https://example.org/python3
+Section: python
+Priority: optional
+Filename: pool/main/p/python3/python3_3.13.5-1_amd64.deb
+Size: 24000
+SHA256: 0099e80bbe9707d3d4b23b8086ae6dbc0bef3408ae97a4961029c927c5f6e077
+
+Package: zlib1g
+Source: zlib
+Version: 1:1.3.dfsg+really1.3.1-1+b1
+Installed-Size: 175
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libc6 (>= 2.14)
+Description: Compression library, runtime
+Homepage: https://example.org/zlib1g
+Section: libs
+Priority: optional
+Filename: pool/main/z/zlib1g/zlib1g_1.3.dfsg+really1.3.1-1+b1_amd64.deb
+Size: 180000
+SHA256: de4e2d9e3aa4b88e47ceb80773b05fc4615c307a24ac24af03558623b9f3ac20
+
+Package: openssl
+Version: 3.5.0-1
+Installed-Size: 1464
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libc6 (>= 2.38)
+Description: Command line tool for TLS and cryptography
+Homepage: https://example.org/openssl
+Section: utils
+Priority: optional
+Filename: pool/main/o/openssl/openssl_3.5.0-1_amd64.deb
+Size: 1500000
+SHA256: 73bf9957c1026fef7543a7b1c96210dafe34899eb930d65968c329fc65581c9d
