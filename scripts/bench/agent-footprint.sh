@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Agent footprint (architecture 5.9, implementation plan 6.6): one `run --print` against fixture
-# apps. Fails above 50 MB max RSS (any process of the run, apt included) or 30 s wall time,
+# apps. Fails above 50 MB max RSS (any process of the run) or 30 s wall time,
 # or when a musl binary is over budget (agent 5 MB, server 20 MB; skipped when not built).
 set -euo pipefail
 

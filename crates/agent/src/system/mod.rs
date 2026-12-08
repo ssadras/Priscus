@@ -1,4 +1,5 @@
 mod apt;
+mod debversion;
 mod dpkg;
 
 use priscus_report::{Channel, Source, SourceKind};

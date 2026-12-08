@@ -1,0 +1,29 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Ubuntu
+Label: Ubuntu
+Suite: noble-security
+Version: 24.04
+Codename: noble
+Date: Tue, 08 Dec 2026 15:06:05 UTC
+Architectures: amd64 arm64 armhf i386 ppc64el riscv64 s390x
+Components: main restricted universe multiverse
+Description: Ubuntu Noble Security
+
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEE9uyzdiR07anSG3Aihxkg0ZkbyTwFAmsYHQgACgkQhxkg0Zkb
+yTxcdw//SSLNWa+6TSYOvpwiXrIu7kIeE8rqMgM+xcMVxXpwiQoNdh2kVlTDPjYr
+xbGeytVfZE/OWRgXHYOg2uzo0Mtcy4B9ajp2KbyYutRzEhZzKqwcd+rpM+BpbjPh
+HpYJzjeIi6nnXXaeZLHX1qtwWWXBl5d8yqsujyEQA4/spUPSmA26dodsD/otgQ3K
+OTnk6oJUQdp3xCEf9OVT0oaOZmYVFj9ViIjFT1TW8/cTZ5Dax67p2VyemJq6+YjC
+4DTQl3gVbo0m881z3qJQONUXIwDmV+krBjzHU3nyssT8U9L79rb0U1NqfzkyQt9g
+PtX1nEFAGarmq2pi7AbPF1Q3JZKVFsdHtc5f4+CZjx27izGmNwoNIY+OTjrQxqqs
+DArWyWkCrqrvyQvxPQYIlzeeQbQAP03EA2skulktcCNXjHihAamlMD8C/on6oN/2
+Dl3+R5a22TVlFwAHykZxrovm0o5k/sUSKky4TOpeLQynelOV/QSQaMR9RVgNwttc
+K31TzBh+2SqyDHDNAIjOYdCMktCr7R0dA8PNiFLxuSbRbBk/CjVt0Wj/IAlaHve6
+NxDUbl8mnkLaCuh4/FkESPnCcRoyHbVZZyPdnvbnKliAY2U3tx3eLHKSgHr2dmg0
+2/nIVOw0mS82YPlEJD1YZvhFUbQFkyDH8+16Ixs58y831voIt6A=
+=qYo+
+-----END PGP SIGNATURE-----

@@ -1,0 +1,31 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Origin: Ubuntu
+Label: Ubuntu
+Suite: noble-backports
+Version: 24.04
+Codename: noble
+Date: Mon, 07 Dec 2026  4:48:41 UTC
+Architectures: amd64 arm64 armhf i386 ppc64el riscv64 s390x
+Components: main restricted universe multiverse
+Description: Ubuntu Noble Backports
+NotAutomatic: yes
+ButAutomaticUpgrades: yes
+
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEE9uyzdiR07anSG3Aihxkg0ZkbyTwFAmsWOqwACgkQhxkg0Zkb
+yTza1hAA2zqGMjhHkDvDDIPewkJdGj50GuJLjUHjdE8yZ4QY41AL13JtrMab4WQo
+kX3IXRqETWrTXEOUbdI7ujtCIMbUU9+XJsg/9w4xeDQrMkhfBmqzJqHwkhWV69Zi
+CIkrNVCU87kxZUBuC29aTCkAU8bnyUj87fGYGzr5pvX6TF9b152Dz9rYcW3rI4fy
++sgene3WiNQCp/jqCmXcac/oTVnu5amAfGc8GwpWvBDWfC40y//jz+DSlOUqHYm+
+49KdxOK/gWeiEMN7ufWwYMEwgcIHXI79NM3r9FIM3VsHG6Xfnpbc26TNcBGCQWz3
+YHPGatgrpoDuBQStRX8VGfLYfbtpi2id+PvsCCPbyIfdKyZCOWEL00mlIYvdpvzI
+B4uP4XmPDYyp8hc7XJ3sCnPGsNJ3AC+5yGCZyz63q7XTvjuMkVX8JL73LKSz+MeJ
+2PxjpK1jlEvh4vzKPLEcI29exY7PQxrktBNFAk/rqZkSiy0HhAuR4q+QObi9VvEO
+7Wewr7hXQHST7oDPgVX9BHJ8xBw2gVF1dJM7Mm1DRnwXgn7lnl+xXnyigOboOFLv
+6+bGY0wGZeYpMTnByPus+KlSnl2xSYURtsJvcSR64hB7fJgUIG7GP/eFCsookNrU
+1Wwkxdqpwlu24OWcT1qDMH8S82LLm0fTQjLyNXb2ky2JSbyx8XQ=
+=UKHn
+-----END PGP SIGNATURE-----
