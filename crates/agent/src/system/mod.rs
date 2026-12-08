@@ -1,6 +1,7 @@
 mod apk;
 mod apt;
 mod apt_sources;
+mod debversion;
 mod dpkg;
 
 use priscus_report::{Channel, Source, SourceKind};

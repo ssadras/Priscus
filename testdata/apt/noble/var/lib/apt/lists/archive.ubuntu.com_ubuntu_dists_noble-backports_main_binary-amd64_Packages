@@ -1,0 +1,11 @@
+Package: libreoffice-common
+Section: editors
+Architecture: all
+Version: 4:26.2.5.2-0ubuntu0.26.04.1~bpo24.04.1
+Filename: pool/main/libr/libreoffice/libreoffice-common_26.2.5.2-0ubuntu0.26.04.1~bpo24.04.1_all.deb
+
+Package: libreoffice-core
+Section: editors
+Architecture: amd64
+Version: 4:26.2.5.2-0ubuntu0.26.04.1~bpo24.04.1
+Filename: pool/main/libr/libreoffice/libreoffice-core_26.2.5.2-0ubuntu0.26.04.1~bpo24.04.1_amd64.deb

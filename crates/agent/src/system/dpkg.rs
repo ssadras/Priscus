@@ -4,7 +4,7 @@ use std::path::Path;
 use priscus_report::{Channel, Package, Source, SourceKind};
 
 use super::SystemCollector;
-use super::apt::{self, AptList};
+use super::apt::{self, Candidate};
 use super::apt_sources;
 use crate::report::rfc3339_utc;
 use crate::root::Root;
@@ -40,9 +40,9 @@ impl SystemCollector for Dpkg {
             .map_err(|error| format!("opening {STATUS}: {error}"))?;
         let installed = parse_status(BufReader::new(file))
             .map_err(|error| format!("parsing {STATUS} {error}"))?;
-        // Without apt the server resolves candidates from the repository index instead.
-        let apt_list = apt::list_installed()
-            .inspect_err(|error| log!("warn", "no candidates from apt", error = error))
+        // Without lists the server resolves candidates from the repository index instead.
+        let candidates = apt::candidates(root, &installed)
+            .inspect_err(|error| log!("warn", "no apt candidates", error = error))
             .ok();
         let lists_updated_at = root
             .metadata(Path::new(APT_LISTS))
@@ -61,26 +61,23 @@ impl SystemCollector for Dpkg {
                 lists_updated_at,
                 ..Channel::default()
             },
-            packages: merge(installed, apt_list.as_ref()),
+            packages: merge(installed, candidates),
             error: None,
         })
     }
 }
 
-fn merge(installed: Vec<Installed>, apt_list: Option<&AptList>) -> Vec<Package> {
+fn merge(installed: Vec<Installed>, candidates: Option<Vec<Candidate>>) -> Vec<Package> {
+    let mut candidates = candidates.map(Vec::into_iter);
     installed
         .into_iter()
         .map(|package| {
-            let entry =
-                apt_list.and_then(|list| list.get(&(package.name.clone(), package.arch.clone())));
+            let candidate = candidates.as_mut().and_then(Iterator::next);
             Package {
-                candidate: entry.map(|entry| {
-                    entry
-                        .candidate
-                        .clone()
-                        .unwrap_or_else(|| package.version.clone())
-                }),
-                repo: entry.and_then(|entry| entry.suite.clone()),
+                repo: candidate
+                    .as_ref()
+                    .and_then(|candidate| candidate.suite.clone()),
+                candidate: candidate.map(|candidate| candidate.version),
                 name: package.name,
                 version: package.version,
                 arch: Some(package.arch),
@@ -163,7 +160,6 @@ mod tests {
     use super::*;
 
     const STATUS_FIXTURE: &str = include_str!("../../../../testdata/dpkg/trixie.status");
-    const APT_FIXTURE: &str = include_str!("../../../../testdata/apt/trixie-installed.txt");
 
     fn installed_as_json(status: &str) -> Vec<Value> {
         parse_status(status.as_bytes())
@@ -212,18 +208,22 @@ mod tests {
     }
 
     #[test]
-    fn candidates_and_repos_come_from_apt_when_available() {
-        let installed = parse_status(STATUS_FIXTURE.as_bytes()).unwrap();
-        let packages = merge(installed, Some(&apt::parse_apt_list(APT_FIXTURE)));
+    fn candidates_and_repos_come_from_the_lists_in_the_root() {
+        let root = Root::at(Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../testdata/apt/noble"
+        )))
+        .unwrap();
+        let source = Dpkg.collect(&root).unwrap();
         let want: Value = serde_json::from_str(include_str!(
-            "../../../../testdata/apt/trixie-packages.expected.json"
+            "../../../../testdata/apt/noble/packages.expected.json"
         ))
         .unwrap();
-        assert_eq!(serde_json::to_value(packages).unwrap(), want);
+        assert_eq!(serde_json::to_value(source.packages).unwrap(), want);
     }
 
     #[test]
-    fn without_apt_packages_have_no_candidate() {
+    fn without_lists_packages_have_no_candidate() {
         let installed = parse_status(STATUS_FIXTURE.as_bytes()).unwrap();
         assert!(
             merge(installed, None)

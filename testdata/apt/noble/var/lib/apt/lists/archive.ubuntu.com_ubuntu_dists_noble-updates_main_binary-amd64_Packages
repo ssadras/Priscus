@@ -1,0 +1,41 @@
+Package: bison
+Section: devel
+Architecture: amd64
+Version: 2:3.8.2+dfsg-1ubuntu0.24.04.1
+Filename: pool/main/b/bison/bison_3.8.2+dfsg-1ubuntu0.24.04.1_amd64.deb
+
+Package: curl
+Section: web
+Architecture: amd64
+Version: 8.5.0-2ubuntu10.16
+Filename: pool/main/c/curl/curl_8.5.0-2ubuntu10.16_amd64.deb
+
+Package: libc6
+Section: libs
+Architecture: amd64
+Version: 2.39-0ubuntu8.12
+Filename: pool/main/g/glibc/libc6_2.39-0ubuntu8.12_amd64.deb
+
+Package: libreoffice-common
+Section: editors
+Architecture: all
+Version: 4:24.2.7-0ubuntu0.24.04.7
+Filename: pool/main/libr/libreoffice/libreoffice-common_24.2.7-0ubuntu0.24.04.7_all.deb
+
+Package: libreoffice-core
+Section: editors
+Architecture: amd64
+Version: 4:24.2.7-0ubuntu0.24.04.7
+Filename: pool/main/libr/libreoffice/libreoffice-core_24.2.7-0ubuntu0.24.04.7_amd64.deb
+
+Package: vim-tiny
+Section: editors
+Architecture: amd64
+Version: 2:9.1.0016-1ubuntu7.20
+Filename: pool/main/v/vim/vim-tiny_9.1.0016-1ubuntu7.20_amd64.deb
+
+Package: zlib1g-dev
+Section: libdevel
+Architecture: amd64
+Version: 1:1.3.dfsg-3.1ubuntu2.3
+Filename: pool/main/z/zlib/zlib1g-dev_1.3.dfsg-3.1ubuntu2.3_amd64.deb

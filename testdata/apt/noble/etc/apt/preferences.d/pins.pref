@@ -1,0 +1,8 @@
+# bison goes back to the release pocket: 1001 allows the downgrade.
+Package: bis*
+Pin: release a=noble
+Pin-Priority: 1001
+
+Package: libreoffice-core
+Pin: release a=noble-backports
+Pin-Priority: 600
