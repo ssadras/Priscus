@@ -26,7 +26,7 @@ priscus/
 ├── rust-toolchain.toml         # pinned stable toolchain + rustfmt, clippy, musl targets
 ├── deny.toml                   # cargo-deny: licenses and duplicate deps
 ├── crates/
-│   ├── report/                 # priscus-report: wire types, FORMAT, upgrade()
+│   ├── report/                 # priscus-report: wire types, FORMAT
 │   │   └── src/lib.rs
 │   ├── agent/                  # priscus-agent binary
 │   │   ├── src/
@@ -96,7 +96,7 @@ priscus/
 │   ├── gobin/  rustbin/        # tiny prebuilt binaries with build info (P3)
 │   ├── registry/               # recorded PyPI / npm / Go / crates responses
 │   ├── versions/               # comparison vectors per ecosystem (CSV)
-│   └── reports/                # example reports, v1 and synthetic v0
+│   └── reports/                # example reports, v1
 ├── deploy/
 │   ├── install-server.sh
 │   ├── install-agent.sh        # served by the server at /install-agent.sh
@@ -288,7 +288,7 @@ Tests stay as plain as the code. No mocking frameworks: the seams are real files
 - **Drift classification** per ecosystem, and the row-level computation in `drift.rs` (pre-release handling, `latest_tag`, `requires_python`, `latest_in_major`, `releases_behind`, `behind_since`).
 - **Rule matching**: scope applicability (including author no longer an owner), precedence, ignore classes, pin ranges, snooze by date and by newer version (acceptance check 5).
 - **Alert matching**: host modes, filters, min class, stale, baseline, mute, dedupe keys (acceptance check 6).
-- Report validation limits and `report::upgrade`.
+- Report validation limits.
 
 ### 6.2 Collector tests (agent `tests/`, against real sample files)
 
@@ -389,7 +389,7 @@ A few cheap items are **pulled forward** out of priority order where doing them 
 | WP | Work | Done when |
 | --- | --- | --- |
 | 1.1 | **Skeleton.** Workspace, three crates, `web/` scaffold, toolchain pin, lints, formatters, `deny.toml`, CI steps 1–5, release profile, component READMEs (stubs). | CI is green on an empty app; `cargo build --release` produces both binaries. |
-| 1.2 | **Report crate.** v1 types exactly as architecture §6.2, `FORMAT = 1`, `upgrade()` (identity for now), example reports in `testdata/reports/`. | Round-trip tests pass for all examples. |
+| 1.2 | **Report crate.** v1 types exactly as architecture §6.2, `FORMAT = 1`, example reports in `testdata/reports/`. | Round-trip tests pass for all examples. |
 | 1.3 ∥ | **Version rules.** `deb.rs`, `pep440.rs` (versions + specifiers), SemVer handling in `npm.rs`; `classify` for each; vectors in `testdata/versions/`. | Acceptance check 1 passes for deb, pypi and npm. |
 | 1.4 ∥ | **Agent core.** Config, CLI, `log!`, `Root` with `openat2` and fallback, report assembly, gzip, `send.rs` with retries/backoff/`Retry-After`, exit codes. | `run --print` emits a valid empty report; send retries are proven against a local test server. |
 | 1.5 | **System collector (host).** dpkg status parser, in-process apt candidates from the lists, os-release. | Collector tests against dpkg and apt fixtures pass; candidates on a real host match `apt-cache policy` and `apt list --upgradable`. |
@@ -428,7 +428,7 @@ A few cheap items are **pulled forward** out of priority order where doing them 
 | 2.7 ∥ | **Accounts.** Admin user management (create → invite link, disable, reset), invite and reset flows, personal API tokens (`/me/tokens`), token rotate and revoke (P4), owners and access editing, enrollment dialog with install command (U8), orphan-host reassignment, session-only enforcement on host admin endpoints. | Visibility test extended over the new routes; API-token refusal on session-only routes tested. |
 | 2.8 | **Alerts.** Alert rule API and "My alerts" view (create, edit, delete), matching after recompute and stale-check, baselines, immediate coalescing, daily and weekly scheduling in the user's time zone, outbox + SMTP `Channel` with retries, askama templates (single + digest, by host), starter rule on user creation. | Acceptance check 6 scenarios pass with a local SMTP sink (a small test listener on `127.0.0.1`). Visibility asserted on rendered mail. |
 | 2.9 ∥ | **Filters.** U4 across overview, hosts and packages: environment, access relation, ecosystem, drift class, name search; all in the URL. | Playwright filter tests pass. |
-| 2.10 | **Operations.** Housekeeping job (retention, cleanup, `PRAGMA optimize`), `backup` command, `restore-check.sh`, upgrade procedure with pre-migration backup, `report::upgrade` tested with a synthetic v0 fixture, `docs/operations.md`. Freeze `0001_init.sql`: from v1.0.0 on, schema changes are new migrations only. | Acceptance check 9 passes. An upgrade from the Gate 1 build to the v1.0 candidate keeps all data. |
+| 2.10 | **Operations.** Housekeeping job (retention, cleanup, `PRAGMA optimize`), `backup` command, `restore-check.sh`, upgrade procedure with pre-migration backup, `docs/operations.md` (`report::upgrade` waits for report format 2). Freeze `0001_init.sql`: from v1.0.0 on, schema changes are new migrations only. | Acceptance check 9 passes. An upgrade from the Gate 1 build to the v1.0 candidate keeps all data. |
 | 2.11 | **Hardening.** Review limits, login throttling, CSP and headers, cookie flags behind a proxy, systemd hardening of both units, `cargo deny`, a pass over the security model (architecture §12). | Checklist signed off in the PR. |
 
 **Gate 2 → tag v1.0.0**
@@ -538,7 +538,7 @@ Phase = where it is delivered (↑ = pulled forward). Test = where it is proven.
 | P5 | Could | 4 | `auth/oidc.rs` | integration test with a stub IdP |
 | NFR footprint | — | 1, re-checked at every gate | all | §6.6 jobs (acceptance check 8) |
 | NFR backup/restore | — | 2 | `main.rs backup`, docs | `restore-check.sh` (acceptance check 9) |
-| NFR upgrades | — | 2 | `report::upgrade`, migrations | synthetic v0 report test; upgrade test |
+| NFR upgrades | — | 2 | migrations (and `report::upgrade` once format 2 exists) | upgrade test |
 
 ---
 

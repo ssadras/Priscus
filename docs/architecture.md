@@ -271,7 +271,7 @@ Defined once in `crates/report` and used by both binaries.
 
 - `format` is an integer **major** version, currently `1`.
 - Adding an optional field does **not** bump it. The server never uses `deny_unknown_fields` on report types, so newer agents work with older servers for additive changes.
-- Removing or changing the meaning of a field bumps `format`. The server accepts `format ∈ {current, current − 1}` and converts the older shape to the current one in exactly one function (`report::upgrade`). Anything else is rejected with 415 and a message naming the supported range.
+- Removing or changing the meaning of a field bumps `format`. Today only format 1 exists and the server accepts only it. When format 2 is introduced, the server also accepts `format ∈ {current, current − 1}` and converts the older shape to the current one in exactly one function (`report::upgrade`), added with that change. Anything else is rejected with 415 and a message naming the supported formats.
 
 ### 6.2 Shape
 
@@ -391,7 +391,7 @@ Validation rejects the report with 400 and a precise message when any of these f
 `POST /api/v1/reports` (host token):
 
 1. Authenticate: `SHA-256(token)` → host. A revoked token (hash is NULL) gets 401.
-2. Decompress with limits, parse, upgrade the format, validate (§6.3).
+2. Decompress with limits, parse, validate (§6.3).
 3. **One write transaction:**
    1. Upsert the environment; update host metadata (`last_report_at`, OS, kernel, reboot flag, agent version, collector errors).
    2. For each reported source: upsert it by identity and set `last_seen_at`, `channel` and `error`.
@@ -887,7 +887,7 @@ Host enrollment, revocation, owners and admin endpoints refuse personal API toke
 | Credential | Format | Stored as | Lifetime |
 | --- | --- | --- | --- |
 | Password | user-chosen, ≥ 10 chars | argon2id (m = 19 MiB, t = 2, p = 1) | — |
-| Session | 32 random bytes, base64url, in an HttpOnly, Secure, SameSite=Strict cookie | SHA-256 | 30 days sliding, revoked on logout and password change |
+| Session | 32 random bytes, base64url, in an HttpOnly, Secure, SameSite=Strict cookie (named `__Host-priscus` when `public_url` is https, `Secure` follows `public_url`, not the connection, so it also holds behind a TLS-terminating proxy) | SHA-256 | 30 days sliding, revoked on logout and password change |
 | Personal API token | `prs_u_` + 32 random bytes | SHA-256 | until deleted |
 | Host token | `prs_h_` + 32 random bytes | SHA-256 | until rotated or revoked |
 | Invite / reset link | 32 random bytes | SHA-256 | 72 h / 1 h, single use |
@@ -901,14 +901,16 @@ High-entropy tokens use a fast hash: brute force is infeasible, and argon2 on ev
 | A host token is stolen | It can only overwrite that one host's snapshot. It can't read anything (P3). Owners revoke or rotate it in the UI (P4). |
 | A user reads another user's host | `Viewer` on every query, 404 on hidden hosts, re-check at email send time, and a visibility test that walks every route (acceptance check 4). |
 | A malicious container misleads the agent | `openat2(RESOLVE_IN_ROOT)`, size limits on every parsed file, no exec into containers, no writes. |
-| A malicious report hurts the server | Body and decompression limits, count and length limits, ecosystem allow-list, parameterized SQL only. |
-| CSRF / XSS | SameSite=Strict, JSON-only mutations with an Origin check, strict CSP, Svelte escaping, no `{@html}` with server data. |
-| Credential stuffing | Login rate limit per IP and per account (5 failures → exponential delay up to 15 min), constant-time comparisons. |
+| A malicious report hurts the server | Body (16 MiB) and decompression (64 MiB) limits, count and length limits, ecosystem allow-list, parameterized SQL only, a per-host report rate (burst of 10, then one per 30 s). |
+| A host token makes the server fetch internal URLs (SSRF) | Repository URLs come from reports, so the server refuses loopback, private, link-local, unique-local and shared addresses by default: on the resolved address at connect time, on IP literals, and on every redirect (at most 5). `resolver.allow_private_repos` opts in for internal mirrors. Registry hosts are fixed. |
+| A user probes which host names exist | Host names are one server-wide namespace (`hosts.name` is `UNIQUE`), so creating or renaming to a taken name answers 409 whether or not the caller can see that host. The same message for both cases means it reveals only that the name is in use, never its owner, access or data. Per-owner names would need a rebuild of `hosts`, which a migration cannot do safely with foreign keys on, so the stance is: names are labels, not secrets. |
+| CSRF / XSS | SameSite=Strict, JSON-only mutations with an Origin check on every session-authenticated state change (a route-walking test enforces it), strict CSP (scripts by hash only, `frame-ancestors 'none'`), `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS over https, `Cache-Control: no-store` on API answers, Svelte escaping, no `{@html}` with server data. |
+| Credential stuffing | Login rate limit per IP (per /64 for IPv6) and per account (5 failures → exponential delay up to 15 min), the same work for unknown and known emails, length caps on email and password. Behind a reverse proxy the client address comes from `X-Forwarded-For` or `Forwarded` only when the connection is from `trusted_proxies`, read from the right. |
 | Server compromise reaches hosts | The server holds no host credentials and has no route to hosts. |
 
 ### 12.3 Server privileges
 
-The server runs as the `priscus` system user with systemd hardening: `ProtectSystem=strict`, `ReadWritePaths=/var/lib/priscus`, `PrivateTmp`, `NoNewPrivileges`, `CapabilityBoundingSet=` (or `CAP_NET_BIND_SERVICE` only if it binds port 443).
+The server runs as the `priscus` system user with systemd hardening: `ProtectSystem=strict`, `ReadWritePaths=/var/lib/priscus`, `PrivateTmp`, `PrivateDevices`, `NoNewPrivileges`, `CapabilityBoundingSet=` (or `CAP_NET_BIND_SERVICE` only if it binds port 443), `ProtectKernel*`, `ProtectControlGroups`, `ProtectProc=invisible`, `RestrictAddressFamilies`, `RestrictNamespaces`, `LockPersonality`, `MemoryDenyWriteExecute` and `SystemCallFilter=@system-service`.
 
 ### 12.4 Agent privileges
 
@@ -920,7 +922,7 @@ The server runs as the `priscus` system user with systemd hardening: `ProtectSys
 | `/proc/<pid>/exe`, `/proc/<pid>/cwd` of other users' processes | `CAP_SYS_PTRACE` |
 | Containers | socket access (`docker` group or rootful Podman socket) + `CAP_SYS_PTRACE` + `CAP_DAC_READ_SEARCH` |
 
-The shipped unit runs as `priscus-agent` with `AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH`, `SupplementaryGroups=docker` (only if the group exists, set by the installer), `ProtectSystem=strict`, `ProtectHome=read-only`, `PrivateTmp`, `NoNewPrivileges`, `ReadOnlyPaths=/`. The installer flag `--minimal` drops the capabilities and group, giving host packages and readable apps only. The docs state plainly that the `docker` group is root-equivalent.
+The shipped unit runs as `priscus-agent` with `AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH`, `SupplementaryGroups=docker` (only if the group exists, set by the installer), `ProtectSystem=strict`, `ProtectHome=read-only`, `PrivateTmp`, `PrivateDevices`, `NoNewPrivileges`, `ReadOnlyPaths=/`, `ProtectKernel*`, `ProtectControlGroups`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`, `RestrictNamespaces`, `LockPersonality`, `MemoryDenyWriteExecute` and `SystemCallFilter=@system-service` (the filter also applies to `systemctl` and `dpkg-query`, which it runs). `/proc` is left fully visible because other users' processes are what it reads. The installer flag `--minimal` drops the capabilities and group, giving host packages and readable apps only. The docs state plainly that the `docker` group is root-equivalent.
 
 ---
 
@@ -941,6 +943,7 @@ listen = "0.0.0.0:8443"
 public_url = "https://priscus.internal:8443"
 data_dir = "/var/lib/priscus"
 # health_listen = "127.0.0.1:9090"
+# trusted_proxies = ["127.0.0.1"]   # reverse proxies whose X-Forwarded-For is believed
 
 [tls]                     # omit when behind a reverse proxy
 cert = "/etc/priscus/tls/cert.pem"
@@ -950,6 +953,7 @@ key  = "/etc/priscus/tls/key.pem"
 interval = "30m"
 cache_ttl = "12h"
 contact = ""              # URL or address for registry User-Agents
+# allow_private_repos = true   # let the server fetch from private addresses (internal mirrors)
 [resolver.limits]
 npm = { rps = 10, concurrency = 4 }
 crates_api = { rps = 1, concurrency = 1 }

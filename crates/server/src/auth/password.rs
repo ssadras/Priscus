@@ -3,6 +3,8 @@ use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use argon2::{Argon2, Params};
 
 pub const MIN_CHARS: usize = 10;
+/// Argon2 reads the whole password, so an unbounded one is free work for whoever sends it.
+pub const MAX_BYTES: usize = 1024;
 
 // OWASP minimum for argon2id; see architecture 12.1.
 const MEMORY_KIB: u32 = 19456;
@@ -20,6 +22,9 @@ pub fn check_length(password: &str) -> Result<(), String> {
         return Err(format!(
             "password must have at least {MIN_CHARS} characters"
         ));
+    }
+    if password.len() > MAX_BYTES {
+        return Err(format!("password must have at most {MAX_BYTES} bytes"));
     }
     Ok(())
 }

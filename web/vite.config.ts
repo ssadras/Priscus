@@ -13,7 +13,14 @@ export default defineConfig({
         directives: {
           'default-src': ['self'],
           'script-src': ['self'],
-          'style-src': ['self'],
+          // SvelteKit's screen-reader announcer carries a style attribute. A hash with
+          // 'unsafe-hashes' allows exactly that one value; the smoke test fails if a
+          // SvelteKit upgrade changes it.
+          'style-src': [
+            'self',
+            'unsafe-hashes',
+            'sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo=',
+          ],
           'img-src': ['self', 'data:'],
         },
       },

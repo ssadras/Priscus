@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use priscus_report::{FORMAT, OLDEST_SUPPORTED_FORMAT, Report, supported, upgrade};
+use priscus_report::{FORMAT, Report, supported};
 use serde_json::{Value, json};
 
 fn reports_dir() -> PathBuf {
@@ -71,64 +71,8 @@ fn empty_channel_serializes_without_fields() {
 }
 
 #[test]
-fn the_current_and_the_previous_format_are_supported() {
-    for format in [FORMAT, OLDEST_SUPPORTED_FORMAT] {
-        assert!(supported(format), "format {format}");
-    }
+fn only_the_current_format_is_supported() {
+    assert!(supported(FORMAT));
+    assert!(!supported(FORMAT - 1));
     assert!(!supported(FORMAT + 1));
-}
-
-fn read_json(name: &str) -> Value {
-    serde_json::from_str(&fs::read_to_string(reports_dir().join(name)).unwrap()).unwrap()
-}
-
-#[test]
-fn upgrading_a_format_0_report_gives_the_equivalent_current_report() {
-    let upgraded = upgrade(read_json("synthetic-v0.json")).unwrap();
-    let current = read_json("full-v1.json");
-    let expected: Report = serde_json::from_value(json!({
-        "format": 1,
-        "agent_version": "0.2.0",
-        "generated_at": "2026-12-06T10:15:00Z",
-        // The v1 sample has the same host, with the kernel in its current place.
-        "host": current["host"],
-        "sources": [
-            {
-                "kind": "system", "ecosystem": "deb", "location": "/",
-                "read_from": "/var/lib/dpkg/status",
-                "packages": [
-                    { "name": "curl", "version": "8.11.1-1", "candidate": "8.11.1-1+deb13u1", "arch": "amd64" },
-                    { "name": "bash", "version": "5.2.37-2", "arch": "amd64" }
-                ]
-            },
-            {
-                "kind": "app", "ecosystem": "npm", "location": "/srv/api", "app": "/srv/api",
-                "read_from": "/srv/api/node_modules",
-                "packages": [{ "name": "express", "version": "4.21.2", "direct": true }]
-            }
-        ],
-        "errors": []
-    }))
-    .unwrap();
-    assert_eq!(upgraded, expected);
-}
-
-#[test]
-fn upgrading_a_current_report_changes_nothing() {
-    let report = upgrade(read_json("full-v1.json")).unwrap();
-    assert_eq!(
-        report,
-        serde_json::from_value(read_json("full-v1.json")).unwrap()
-    );
-}
-
-#[test]
-fn a_format_0_package_without_a_version_is_rejected() {
-    let mut report = read_json("synthetic-v0.json");
-    report["sources"][0]["packages"][0]
-        .as_object_mut()
-        .unwrap()
-        .remove("installed");
-    let error = upgrade(report).unwrap_err().to_string();
-    assert!(error.contains("version"), "{error}");
 }

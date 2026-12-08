@@ -80,6 +80,8 @@ The starter file, `deploy/server.example.toml` in the tarball, lists the keys. T
 | `public_url` | `http://localhost:8443` | the address browsers and hosts use. Must start with `http://` or `https://`. With `https://` the session cookie is marked Secure, and requests whose `Origin` differs from it are refused |
 | `data_dir` | `/var/lib/priscus` | where `priscus.db` lives |
 | `agents_dir` | `/usr/local/share/priscus/agents` | agent binaries served to hosts |
+| `trusted_proxies` | none | addresses or networks (`"127.0.0.1"`, `"10.0.0.0/8"`) of reverse proxies whose `X-Forwarded-For` or `Forwarded` header is believed. See section 3 |
+| `resolver.allow_private_repos` | `false` | let the server download from loopback, private, link-local and unique-local addresses. See section 3 |
 | `health_listen` | off | a second address that serves only `/healthz`, for a monitor that must not reach the main port |
 | `hosts.stale_after` | `24h` | a host that has not reported for this long is shown as stale |
 | `retention.changes` | `365d` | change history older than this is deleted by the daily housekeeping |
@@ -123,7 +125,23 @@ The server does not terminate TLS itself yet: a `[tls]` section makes `serve` re
 
 3. Restart Priscus and test through the proxy: `curl -fsS https://priscus.example.com/healthz` prints `ok`.
 
-Known limit: the login throttle counts attempts per client address as the server sees it, and the server does not read `X-Forwarded-For`. Behind a proxy every browser therefore shares the proxy's address for that counter. The per-email counter still applies.
+4. Tell Priscus which proxy to believe. The login throttle counts failed logins per email and per client address. By default the client address is the one the connection comes from, which behind a proxy is the proxy itself, so every user would share one counter. Name the proxy in `server.toml` and the server reads the client address from the headers the proxy sets:
+
+   ```toml
+   trusted_proxies = ["127.0.0.1"]
+   ```
+
+   The proxy must set `X-Forwarded-For` (nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`, Caddy does it by default) or `Forwarded`. The server reads the header from the right and takes the first address that is not itself in `trusted_proxies`, so a client that sends its own `X-Forwarded-For` cannot choose the address it is counted under. Headers from any peer that is not listed are ignored. List only proxies you run: with a wrong entry anyone who can reach that address can pick the counter their failures land on. IPv6 clients are counted per /64 network.
+
+With `public_url` starting `https://`, the session cookie is named `__Host-priscus` and marked `Secure` whether TLS ends at the server's proxy or elsewhere, and every response carries `Strict-Transport-Security`. Browsers then refuse to open the dashboard over plain http at that name, so serve the proxy's port 80 as a redirect only.
+
+Every response also carries a strict `Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Permissions-Policy`; the proxy should pass them through. Limits: request bodies are capped at 64 KiB, except reports (16 MiB compressed, 64 MiB unpacked); a host may send ten reports in a burst and then one every 30 seconds; query strings are capped at 2 KiB. The server sets no timeout for clients that send their request very slowly, so let the proxy do that (nginx `client_header_timeout` and `client_body_timeout`).
+
+### Where the server fetches from
+
+Hosts name the package repositories in their reports, and the server downloads their indexes. So that a host token cannot be used to make the server call its own network, the server refuses addresses that are loopback, private (10/8, 172.16/12, 192.168/16, fc00::/7), link-local (169.254/16, fe80::/10), shared (100.64/10) or otherwise not public. It checks the addresses a name resolves to at connection time, addresses written into a URL, and every redirect (at most five). The refusal appears in the log and in the package's error as `... is not a public address`.
+
+If your hosts use an internal mirror on a private address, set `allow_private_repos = true` under `[resolver]`. That lifts the check for every fetch, so use it only when all hosts that can report are trusted. A proxy named in `HTTPS_PROXY` does the name resolution itself and is trusted as your own choice.
 
 Hosts that trust a private CA use the agent's `--ca-file` option at install time.
 
@@ -137,7 +155,7 @@ An upgrade replaces the binary and the agents and restarts the service. Pending 
    sudo -u priscus priscus-server backup /var/backups/priscus/priscus-$(date +%Y%m%d).db
    ```
 
-2. Unpack the new tarball and run the installer again, without the admin options (the admin already exists):
+2. Unpack the new tarball and run the installer again. Leave out the admin options; if you pass them, a user with that email that already exists is left as it is:
 
    ```sh
    tar xzf priscus-server-<new-version>-<arch>.tar.gz
@@ -155,7 +173,7 @@ An upgrade replaces the binary and the agents and restarts the service. Pending 
 
    `check-db` prints `integrity_check: ok` and the schema version. Open the dashboard and look at the footer and `/api/v1/status` for the resolver's first run.
 
-Agents keep working across an upgrade. A report in the previous report format is still accepted and converted.
+Agents keep working across an upgrade. There is only one report format so far; when a later release introduces another, it will also accept the previous one.
 
 ### Rolling back
 
@@ -268,9 +286,9 @@ curl -fsS http://127.0.0.1:8443/healthz
 | `database is at schema version N, but this server only knows up to M` | The binary is older than the database. Install the newer release, or roll back as in section 4. |
 | `unable to open database file` | The `priscus` user cannot write `/var/lib/priscus`. Run `sudo chown -R priscus:priscus /var/lib/priscus`. |
 | Browser login fails with 403, or the page loads but actions fail | `public_url` differs from the address in the browser (scheme, host or port). Fix `public_url`. |
-| Login says too many attempts | Wait for the time it names. Behind a proxy see the limit in section 3. |
+| Login says too many attempts | Wait for the time it names. Behind a proxy, check that `trusted_proxies` names it (section 3), or everyone is counted as one client. |
 | A host shows stale | It has not reported for `hosts.stale_after`. On the host: `systemctl status priscus-agent.timer`, `journalctl -u priscus-agent -n 50`. A 401 means its token was revoked; a 409 means the host clock produced a report older than the last one. |
-| A host report is rejected with 415 | The agent's report format is outside what this server accepts (the current one and the one before). Upgrade the server or the agent. |
+| A host report is rejected with 415 | The agent's report format is not one this server accepts (format 1 only). Upgrade the server or the agent. |
 | Packages show unknown drift | The registry could not be reached or does not know the package. The status page lists resolver failures; check the log for `resolver cycle failed` or `package index fetch failed`, and the server's outbound access to the registries. |
 | Disk usage grows | `ls -l /var/lib/priscus`. `priscus.db.pre-v*` copies (three at most) and `-wal` are normal. Lower `retention.changes` to keep less history; housekeeping removes the old rows within a day, and the file is reused. |
 | You suspect a damaged database | `sudo systemctl stop priscus-server`, then `sudo -u priscus priscus-server check-db`. If it does not say `integrity_check: ok`, restore the latest backup (section 7). |

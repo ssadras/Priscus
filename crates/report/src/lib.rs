@@ -1,49 +1,13 @@
 //! Report wire format shared by the agent and the server (architecture §6).
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 pub const FORMAT: u32 = 1;
 
-/// The oldest format a server still accepts: the current one and the one before it (architecture 6.1).
-pub const OLDEST_SUPPORTED_FORMAT: u32 = FORMAT - 1;
-
+/// There is no older format yet. When format 2 exists, the server also accepts format 1 and
+/// converts it in one function here (architecture 6.1).
 pub fn supported(format: u32) -> bool {
-    (OLDEST_SUPPORTED_FORMAT..=FORMAT).contains(&format)
-}
-
-/// Converts a supported report to the current shape. This is the only place that knows older
-/// shapes, so dropping a format means deleting its arm here.
-///
-/// Format 0 named the package version `installed` and kept the kernel fields flat on the
-/// host (`kernel_running`, `kernel_installed`).
-pub fn upgrade(mut report: Value) -> Result<Report, serde_json::Error> {
-    if report["format"] == 0 {
-        upgrade_from_format_0(&mut report);
-    }
-    serde_json::from_value(report)
-}
-
-fn upgrade_from_format_0(report: &mut Value) {
-    report["format"] = FORMAT.into();
-    if let Some(host) = report["host"].as_object_mut() {
-        let running = host.remove("kernel_running");
-        let installed = host.remove("kernel_installed");
-        if let Some(running) = running {
-            host.insert(
-                "kernel".into(),
-                json!({ "running": running, "installed": installed.unwrap_or_else(|| json!([])) }),
-            );
-        }
-    }
-    let sources = report["sources"].as_array_mut().into_iter().flatten();
-    for package in
-        sources.flat_map(|source| source["packages"].as_array_mut().into_iter().flatten())
-    {
-        if let Some(version) = package.as_object_mut().and_then(|p| p.remove("installed")) {
-            package["version"] = version;
-        }
-    }
+    format == FORMAT
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

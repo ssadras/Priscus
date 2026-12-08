@@ -45,3 +45,20 @@ async fn agent_file(State(state): State<AppState>, Path(file): Path<String>) -> 
         _ => StatusCode::NOT_FOUND.into_response(),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_installer_writes_the_shipped_agent_unit() {
+        let unit = include_str!("../../../deploy/systemd/priscus-agent.service");
+        let heredoc_start = INSTALLER
+            .find("priscus-agent.service\" <<'UNIT'\n")
+            .expect("the installer writes the agent unit");
+        let body = &INSTALLER[heredoc_start..];
+        let body = &body[body.find('\n').unwrap() + 1..];
+        let body = &body[..body.find("\nUNIT\n").unwrap() + 1];
+        assert_eq!(body, unit);
+    }
+}

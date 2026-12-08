@@ -11,7 +11,8 @@ use reqwest::header::{ETAG, IF_NONE_MATCH};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::config::RegistryLimit;
+use super::outbound;
+use crate::config::{self, RegistryLimit};
 
 const MAX_BODY_BYTES: usize = 32 << 20;
 pub(super) const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
@@ -154,24 +155,32 @@ pub struct Http {
     client: reqwest::Client,
     pub pypi_url: String,
     pub npm_url: String,
+    allow_private_repos: bool,
 }
 
 impl Http {
-    pub fn new(contact: &str) -> anyhow::Result<Http> {
+    pub fn new(config: &config::Resolver) -> anyhow::Result<Http> {
+        let contact = &config.contact;
         let version = env!("CARGO_PKG_VERSION");
         let user_agent = if contact.is_empty() {
             format!("priscus/{version}")
         } else {
             format!("priscus/{version} (+{contact})")
         };
-        let client = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .user_agent(user_agent)
+            .redirect(outbound::redirect_policy(config.allow_private_repos));
+        if !config.allow_private_repos {
+            builder = builder.dns_resolver(outbound::PublicOnly);
+        }
+        let client = builder
             .build()
             .context("building the registry HTTP client")?;
         Ok(Http {
             client,
             pypi_url: "https://pypi.org".into(),
             npm_url: "https://registry.npmjs.org".into(),
+            allow_private_repos: config.allow_private_repos,
         })
     }
 
@@ -187,10 +196,18 @@ impl Http {
         if let Some(etag) = etag {
             request = request.header(IF_NONE_MATCH, etag);
         }
-        let response = request
-            .send()
+        let request = request
+            .build()
+            .map_err(|e| FetchError::get(url, error_chain(&e.without_url())))?;
+        if !self.allow_private_repos {
+            outbound::check_literal(request.url())
+                .map_err(|refusal| FetchError::get(url, refusal))?;
+        }
+        let response = self
+            .client
+            .execute(request)
             .await
-            .map_err(|e| FetchError::get(url, e.without_url()))?;
+            .map_err(|e| FetchError::get(url, error_chain(&e.without_url())))?;
         match response.status() {
             StatusCode::NOT_MODIFIED => Ok(Answer::NotModified),
             StatusCode::NOT_FOUND => Ok(Answer::NotFound),
@@ -227,6 +244,22 @@ impl Http {
     }
 }
 
+/// The error and everything beneath it, `outer: inner: cause`. A request error's own text is
+/// only "error sending request"; the reason (refused, timed out, bad certificate) is its source.
+pub(crate) fn error_chain(error: &dyn std::error::Error) -> String {
+    let mut message = error.to_string();
+    let mut source = error.source();
+    while let Some(inner) = source {
+        let text = inner.to_string();
+        if !message.contains(&text) {
+            message.push_str(": ");
+            message.push_str(&text);
+        }
+        source = inner.source();
+    }
+    message
+}
+
 /// What a GET answered, when it did not fail.
 pub(super) enum Answer {
     NotModified,
@@ -252,7 +285,7 @@ pub(super) async fn read_body(
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|e| FetchError::get(url, e.without_url()))?
+        .map_err(|e| FetchError::get(url, error_chain(&e.without_url())))?
     {
         if body.len() + chunk.len() > max_bytes {
             return Err(FetchError::get(

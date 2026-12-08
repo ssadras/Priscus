@@ -124,3 +124,26 @@ test('create, edit and delete an alert rule', async ({ page }) => {
   await expect(page.getByRole('row', { name: /Staging patches/ })).toHaveCount(0);
   await expect(page.getByRole('row', { name: /Weekly summary/ })).toBeVisible();
 });
+
+test('pages load and run under the content security policy', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) violations.push(message.text());
+  });
+  const page_response = await page.goto('/login');
+  const headers = page_response?.headers() ?? {};
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['x-content-type-options']).toBe('nosniff');
+  await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveAttribute(
+    'content',
+    /script-src 'self' 'sha256-[^']+'/,
+  );
+
+  await page.getByLabel('Email').fill('admin@example.com');
+  await page.getByLabel('Password').fill('correct horse battery');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByRole('heading', { name: 'Worst hosts' })).toBeVisible();
+  await page.getByRole('link', { name: 'Hosts' }).click();
+  await expect(page.getByRole('heading', { name: 'Hosts', exact: true })).toBeVisible();
+  expect(violations).toEqual([]);
+});

@@ -72,10 +72,10 @@ impl Setup {
 
         let db = Db::open_memory().unwrap();
         let config = Config::parse(
-            "[resolver.limits]\napk = { rps = 1000, concurrency = 2 }\ndeb = { rps = 1000, concurrency = 2 }",
+            "[resolver]\nallow_private_repos = true\n[resolver.limits]\napk = { rps = 1000, concurrency = 2 }\ndeb = { rps = 1000, concurrency = 2 }",
         )
         .unwrap();
-        let resolver = Resolver::new(db.clone(), &config, Http::new("").unwrap());
+        let resolver = Resolver::new(db.clone(), &config, Http::new(&config.resolver).unwrap());
         Setup {
             db,
             resolver,

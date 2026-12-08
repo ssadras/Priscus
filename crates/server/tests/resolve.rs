@@ -123,10 +123,10 @@ impl Setup {
         .unwrap();
 
         let config = Config::parse(
-            "[resolver.limits]\npypi = { rps = 1000, concurrency = 4 }\nnpm = { rps = 1000, concurrency = 4 }",
+            "[resolver]\nallow_private_repos = true\n[resolver.limits]\npypi = { rps = 1000, concurrency = 4 }\nnpm = { rps = 1000, concurrency = 4 }",
         )
         .unwrap();
-        let mut http = Http::new("").unwrap();
+        let mut http = Http::new(&config.resolver).unwrap();
         http.pypi_url = base.clone();
         http.npm_url = format!("{base}/npm");
         let resolver = Resolver::new(db.clone(), &config, http);

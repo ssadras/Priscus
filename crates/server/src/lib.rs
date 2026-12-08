@@ -2,6 +2,7 @@ pub mod alerts;
 pub mod api;
 pub mod assets;
 pub mod auth;
+pub mod client_ip;
 pub mod config;
 pub mod db;
 pub mod downloads;
@@ -12,15 +13,18 @@ pub mod ingest;
 pub mod mail;
 pub mod resolve;
 pub mod rules;
+pub mod security_headers;
 
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Router;
+use axum::middleware::from_fn_with_state;
 use axum::routing::get;
 
 use api::auth::LoginThrottle;
 use api::error::ApiError;
+use api::reports::ReportThrottle;
 use config::Config;
 use db::Db;
 
@@ -29,6 +33,7 @@ pub struct AppState {
     pub db: Arc<Db>,
     pub config: Arc<Config>,
     pub login_throttle: Arc<LoginThrottle>,
+    pub report_throttle: Arc<ReportThrottle>,
     /// Wakes the resolver when a report brings packages it has no upstream data for.
     pub resolver_wake: Arc<tokio::sync::Notify>,
 }
@@ -39,23 +44,30 @@ impl AppState {
             db,
             config: Arc::new(config),
             login_throttle: Arc::default(),
+            report_throttle: Arc::default(),
             resolver_wake: Arc::default(),
         }
     }
 }
 
 pub fn app(state: AppState) -> Router {
-    health_app(state.clone())
+    health_routes()
+        .with_state(state.clone())
         .merge(downloads::router().with_state(state.clone()))
-        .merge(api::router().with_state(state))
+        .merge(api::router().with_state(state.clone()))
         .fallback(assets::serve)
+        .layer(from_fn_with_state(state, security_headers::apply))
 }
 
 /// Only `/healthz`, for the optional `health_listen` address.
 pub fn health_app(state: AppState) -> Router {
-    Router::new()
-        .route("/healthz", get(healthz))
-        .with_state(state)
+    health_routes()
+        .with_state(state.clone())
+        .layer(from_fn_with_state(state, security_headers::apply))
+}
+
+fn health_routes() -> Router<AppState> {
+    Router::new().route("/healthz", get(healthz))
 }
 
 async fn healthz(

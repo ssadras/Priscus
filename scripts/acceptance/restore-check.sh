@@ -15,11 +15,7 @@ command -v "$server" >/dev/null || { echo "restore-check: $server not found; set
 
 work=$(mktemp -d)
 server_pid=""
-cleanup() {
-    [ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null || true
-    rm -rf "$work"
-}
-trap cleanup EXIT
+trap '[ -z "$server_pid" ] || kill "$server_pid" 2>/dev/null; rm -rf "$work"' EXIT
 
 mkdir "$work/data" "$work/agents"
 install -m 0600 "$backup" "$work/data/priscus.db"

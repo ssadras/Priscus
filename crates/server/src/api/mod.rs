@@ -18,11 +18,29 @@ pub mod tokens;
 pub mod users;
 
 use axum::Router;
-use axum::extract::DefaultBodyLimit;
+use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::Method;
+use axum::middleware::{Next, from_fn};
+use axum::response::Response;
 use axum::routing::{MethodRouter, delete, get, patch, post, put};
 
 use crate::AppState;
+use error::ApiError;
+
+/// Every JSON body except a report. The largest legitimate ones are a few rule fields.
+const MAX_JSON_BODY_BYTES: usize = 64 << 10;
+/// Filters, a search text and a paging cursor fit comfortably.
+const MAX_QUERY_BYTES: usize = 2048;
+
+async fn limit_query(request: Request, next: Next) -> Result<Response, ApiError> {
+    let query_bytes = request.uri().query().map_or(0, str::len);
+    if query_bytes > MAX_QUERY_BYTES {
+        return Err(ApiError::BadRequest(format!(
+            "the query string is {query_bytes} bytes, the limit is {MAX_QUERY_BYTES}"
+        )));
+    }
+    Ok(next.run(request).await)
+}
 
 fn registered() -> Vec<(Method, &'static str, MethodRouter<AppState>)> {
     vec![
@@ -149,6 +167,9 @@ pub fn router() -> Router<AppState> {
         .fold(Router::new(), |router, (_, path, method_router)| {
             router.route(path, method_router)
         })
+        // The reports route sets its own, larger limit.
+        .layer(DefaultBodyLimit::max(MAX_JSON_BODY_BYTES))
+        .layer(from_fn(limit_query))
 }
 
 /// Every API route, for the visibility test that walks them all.

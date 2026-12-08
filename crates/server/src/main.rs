@@ -263,7 +263,7 @@ fn serve(config: Config) -> anyhow::Result<()> {
         let resolver = Resolver::new(
             state.db.clone(),
             &state.config,
-            Http::new(&state.config.resolver.contact)?,
+            Http::new(&state.config.resolver)?,
         );
         tokio::spawn(resolver.run(state.resolver_wake.clone()));
         tokio::spawn(drift::recompute_hourly(state.db.clone()));

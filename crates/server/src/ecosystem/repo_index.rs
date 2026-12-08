@@ -11,7 +11,7 @@ use flate2::read::{GzDecoder, MultiGzDecoder};
 use lzma_rust2::XzReader;
 use tokio::sync::mpsc;
 
-use super::upstream::{Answer, FetchError, Http, IndexFetched, etag_of};
+use super::upstream::{Answer, FetchError, Http, IndexFetched, error_chain, etag_of};
 
 const INDEX_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const MAX_DOWNLOAD_BYTES: usize = 128 << 20;
@@ -80,7 +80,7 @@ pub(super) async fn fetch(
                 "download is over {MAX_DOWNLOAD_BYTES} bytes"
             ))),
             Ok(chunk) => Ok(chunk.to_vec()),
-            Err(error) => Err(io::Error::other(error.without_url())),
+            Err(error) => Err(io::Error::other(error_chain(&error.without_url()))),
         };
         let is_failure = chunk.is_err();
         // The unpacker stops reading when it has what it needs or has failed. Its own result,
@@ -92,8 +92,8 @@ pub(super) async fn fetch(
     drop(sender);
     let latest = unpacker
         .await
-        .map_err(|error| FetchError::get(url, error))?
-        .map_err(|error| FetchError::get(url, error))?;
+        .map_err(|error| FetchError::get(url, error_chain(&error)))?
+        .map_err(|error| FetchError::get(url, error_chain(&error)))?;
     Ok(IndexFetched::Found { latest, etag })
 }
 
