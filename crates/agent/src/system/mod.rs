@@ -1,4 +1,6 @@
+mod apk;
 mod apt;
+mod apt_sources;
 mod dpkg;
 
 use priscus_report::{Channel, Source, SourceKind};
@@ -13,7 +15,7 @@ pub trait SystemCollector {
 }
 
 fn collectors() -> Vec<Box<dyn SystemCollector>> {
-    vec![Box::new(dpkg::Dpkg)]
+    vec![Box::new(dpkg::Dpkg), Box::new(apk::Apk)]
 }
 
 /// A failing collector yields a broken source rather than an error for the whole run.

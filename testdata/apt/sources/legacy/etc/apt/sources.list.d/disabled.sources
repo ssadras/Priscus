@@ -1,0 +1,5 @@
+Types: deb
+Enabled: no
+URIs: https://example.invalid/disabled
+Suites: stable
+Components: main

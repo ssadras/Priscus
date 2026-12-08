@@ -1,0 +1,324 @@
+C:Q1N2JHyb1Swa0+vyOgq9x0x+HnGtc=
+P:alpine-baselayout-data
+V:3.6.8-r1
+A:x86_64
+S:20000
+I:60000
+T:Alpine base dir structure and init scripts (data files)
+U:https://git.alpinelinux.org/cgit/aports/tree/main/alpine-baselayout
+L:GPL-2.0-only
+o:alpine-baselayout
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1732101003
+c:0869dcfb34876fed9caefe20266e81bd6f6a1788
+F:etc
+R:fstab
+a:0:0:644
+Z:Q1VeZIF6e3Dcsy4N1E45nYfdxIFXA=
+R:group
+a:0:0:644
+Z:Q1fiJYheEqWTBYsKjRdqyFAbA71vo=
+R:hostname
+a:0:0:644
+Z:Q1dbPME1p5Oho6Spv/anWg8C/mQ68=
+F:etc/apk
+
+C:Q1VqzT3O2EDI6XelU3Iy07Fl7S3Vo=
+P:musl
+V:1.2.5-r9
+A:x86_64
+S:27919
+I:100009
+T:the musl c library (libc) implementation
+U:https://musl.libc.org/
+L:MIT
+o:musl
+m:Timo Teras <timo.teras@iki.fi>
+t:1734282231
+c:cc76f564f4925328eede5c5dc77a913bbdcb179d
+p:so:libc.musl-x86_64.so.1=1
+F:lib
+R:ld-musl-x86_64.so.1
+a:0:0:755
+Z:Q1QKfPNJwZheSpgmy8a9msYPYTymY=
+R:libc.musl-x86_64.so.1
+a:0:0:777
+
+C:Q1UTh5MFzcgi+7ClFSdMnRVmT+K/8=
+P:busybox
+V:1.37.0-r9
+A:x86_64
+S:35838
+I:140018
+T:Size optimized toolbox of many common UNIX utilities
+U:https://busybox.net/
+L:GPL-2.0-only
+o:busybox
+m:Sören Tempel <soeren+alpine@soeren-tempel.net>
+t:1732105623
+c:12c8b886522067235bc7aa4c3fd016d73d7e21e9
+D:so:libc.musl-x86_64.so.1
+p:cmd:busybox=1.37.0-r9
+F:bin
+R:busybox
+a:0:0:755
+Z:Q1cSEB9A2JguW6HfVGzZnM6K4Jo1w=
+F:etc
+R:securetty
+a:0:0:644
+Z:Q1W68v1hrKCPajQT/NfU9LNHujwm0=
+R:udhcpd.conf
+a:0:0:644
+Z:Q1/EoL35b9RjQwbpMi4NJXmDtbZkM=
+
+C:Q1oG3XMxxhqNtR8roAq5LngOPszNk=
+P:busybox-binsh
+V:1.37.0-r9
+A:x86_64
+S:43757
+I:180027
+T:busybox ash /bin/sh symlink
+U:https://busybox.net/
+L:GPL-2.0-only
+o:busybox
+m:Sören Tempel <soeren+alpine@soeren-tempel.net>
+t:1732105623
+c:88705dff617d4c694dea367b15498eadb4f9822b
+D:busybox=1.37.0-r9
+p:cmd:sh=1.37.0-r9
+F:bin
+R:sh
+a:0:0:777
+
+C:Q1LMAsWMWDpzdDKefcnqpH8azZaso=
+P:alpine-baselayout
+V:3.6.8-r1
+A:x86_64
+S:51676
+I:220036
+T:Alpine base dir structure and init scripts
+U:https://git.alpinelinux.org/cgit/aports/tree/main/alpine-baselayout
+L:GPL-2.0-only
+o:alpine-baselayout
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1732101003
+c:3534c0006fc037166d4ab308709c5c5613c69dda
+D:alpine-baselayout-data=3.6.8-r1 /bin/sh
+p:cmd:mkmntdirs
+F:etc
+R:inittab
+a:0:0:644
+Z:Q1GxD86QV+TXiB5htZ6v9OP6BJ9KM=
+R:profile
+a:0:0:644
+Z:Q1mbXIOSplUQ+X6j+nSH+rcPb5Xb4=
+F:sbin
+R:mkmntdirs
+a:0:0:755
+Z:Q1wEcvTAZ3fXyfoP/HzVPD0U734Hs=
+
+C:Q1S2qmNpas1S2rweQfzEOXcihV8Tc=
+P:alpine-keys
+V:2.5-r0
+A:x86_64
+S:59595
+I:260045
+T:Public keys for Alpine Linux packages
+U:https://alpinelinux.org
+L:MIT
+o:alpine-keys
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1731932164
+c:cfe6622bee373f28e73d72cb06bc942da8715e2d
+F:etc/apk/keys
+R:alpine-devel@lists.alpinelinux.org-4a6a0840.rsa.pub
+a:0:0:644
+Z:Q1r5dftNM0cw5vVcc5NZWDBjxzofo=
+R:alpine-devel@lists.alpinelinux.org-5261cecb.rsa.pub
+a:0:0:644
+Z:Q18VdoBRyPI71Jv9+lT77fBZTA4LI=
+
+C:Q1YdP25xwajClfVnpQlre/kvlSjVk=
+P:ca-certificates-bundle
+V:20241121-r1
+A:x86_64
+S:67514
+I:300054
+T:Pre generated bundle of Mozilla certificates
+U:https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/
+L:MPL-2.0 AND MIT
+o:ca-certificates
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1732174213
+c:6dfe969253d286bee629ec8f396e421fc2c6111b
+p:ca-certificates-cacert=20241121-r1
+F:etc/ssl
+R:cert.pem
+a:0:0:777
+F:etc/ssl/certs
+R:ca-certificates.crt
+a:0:0:644
+Z:Q1N8WGR67I20/LJx93YQKMNk8YqIA=
+
+C:Q1IqeQlu6O/CrpiV+Wy1dmYXQ3FoI=
+P:libcrypto3
+V:3.3.2-r4
+A:x86_64
+S:75433
+I:340063
+T:Crypto library from openssl
+U:https://www.openssl.org/
+L:Apache-2.0
+o:openssl
+m:Ariadne Conill <ariadne@ariadne.space>
+t:1735218180
+c:6b335b06b33abc0163643cd56d9d7404d327fd4c
+D:so:libc.musl-x86_64.so.1
+p:so:libcrypto.so.3=3
+F:etc/ssl
+R:ct_log_list.cnf
+a:0:0:644
+Z:Q1fTi0CNdBe9rB8mk5CQmjLxgf48s=
+R:openssl.cnf
+a:0:0:644
+Z:Q1EmfNJm+1CZtS7oP+YlJxiaSpQZg=
+F:lib
+R:libcrypto.so.3
+a:0:0:755
+Z:Q1yTAxyKgFug5HBTv81y+VjONKJnk=
+
+C:Q19codcV30pgkLer8IUUQQ34UhMFk=
+P:scanelf
+V:1.3.8-r1
+A:x86_64
+S:83352
+I:380072
+T:Scan ELF binaries for stuff
+U:https://wiki.gentoo.org/wiki/Hardened/PaX_Utilities
+L:GPL-2.0-only
+o:pax-utils
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1732177373
+c:afe57ed2946d9279ae2c1066a1d9f8a620130ea5
+D:so:libc.musl-x86_64.so.1
+p:cmd:scanelf
+F:usr/bin
+R:scanelf
+a:0:0:755
+Z:Q130/4nbjLntuSwCzWZWN36SRNNZ4=
+
+C:Q1UINL4EBualNVQ75JY0UH6IvHquQ=
+P:musl-utils
+V:1.2.5-r9
+A:x86_64
+S:91271
+I:420081
+T:the musl c library (libc) implementation
+U:https://musl.libc.org/
+L:MIT AND BSD-2-Clause AND GPL-2.0-or-later
+o:musl
+m:Timo Teras <timo.teras@iki.fi>
+t:1734282231
+c:34af0e10637eb3dbc57f347396bbd8dc72a7a46d
+D:scanelf so:libc.musl-x86_64.so.1
+p:cmd:getconf cmd:iconv cmd:ldd
+F:usr/bin
+R:getconf
+a:0:0:755
+Z:Q15i+nH4tpd87Ctu8qqWu5nKi2cUg=
+R:iconv
+a:0:0:755
+Z:Q1WLdrHo1a8Oi7UxrY7ICJugNvz6Y=
+R:ldd
+a:0:0:755
+Z:Q1ND8ouRQlstee+s0WksB8cfzHW0A=
+
+C:Q12oWCoNKx2IdOuExzu65JyhIpLd4=
+P:ssl_client
+V:1.37.0-r9
+A:x86_64
+S:99190
+I:460090
+T:EXternal ssl_client for busybox wget
+U:https://busybox.net/
+L:GPL-2.0-only
+o:busybox
+m:Sören Tempel <soeren+alpine@soeren-tempel.net>
+t:1732105623
+c:76116741cdc0ea6ade42d1606e372d6882e9827c
+D:so:libc.musl-x86_64.so.1 so:libcrypto.so.3 so:libssl.so.3
+p:cmd:ssl_client
+F:usr/bin
+R:ssl_client
+a:0:0:755
+Z:Q19YjIeHkTKkz83UYK3lJTL6zEfT0=
+
+C:Q1VNnUk+1pyMaQ8chHfSGf9K7bJm8=
+P:zlib
+V:1.3.1-r2
+A:x86_64
+S:107109
+I:500099
+T:A compression/decompression Library
+U:https://zlib.net/
+L:Zlib
+o:zlib
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1732177360
+c:8b0e51dccf12ab524a0a02c51d57270eba105d4b
+D:so:libc.musl-x86_64.so.1
+p:so:libz.so.1=1.3.1
+F:usr/lib
+R:libz.so.1
+a:0:0:777
+R:libz.so.1.3.1
+a:0:0:755
+Z:Q14GvsNj6pHdTcIqhCy18ynhKjJ90=
+
+C:Q1dEQZ5ZzjQrwcE4FcN8YDdmDb3DM=
+P:apk-tools
+V:2.14.6-r2
+A:x86_64
+S:115028
+I:540108
+T:Alpine Package Keeper - package manager for alpine
+U:https://gitlab.alpinelinux.org/alpine/apk-tools
+L:GPL-2.0-only
+o:apk-tools
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1734282135
+c:7109dd1140e81b87a19426f3e5db5806c00f3012
+D:ca-certificates-bundle so:libc.musl-x86_64.so.1 so:libcrypto.so.3 so:libz.so.1
+p:cmd:apk=2.14.6-r2
+F:sbin
+R:apk
+a:0:0:755
+Z:Q12XSgtKTqWdEUJwTzmpQuFkt8pTA=
+
+C:Q13Zkdzi5F5wS4L7X5OmuoO8GGnCs=
+P:alpine-release
+V:3.21.3-r0
+A:x86_64
+S:122947
+I:580117
+T:Alpine release data
+U:https://alpinelinux.org
+L:MIT
+o:alpine-base
+m:Natanael Copa <ncopa@alpinelinux.org>
+t:1740050000
+c:c885493861199395bf9cf868b4a8b717a894078e
+F:etc
+R:alpine-release
+a:0:0:644
+Z:Q1ik54aCDhCfwXuw7PrvcYKBR8yLs=
+R:issue
+a:0:0:644
+Z:Q1+uM9BKxRP7hAZPOyMvw0I5suE9E=
+R:os-release
+a:0:0:777
+F:usr/lib
+R:os-release
+a:0:0:644
+Z:Q1xwoSl6t0K6km1sEilyW2yHZuEmg=
+

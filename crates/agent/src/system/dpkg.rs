@@ -5,6 +5,7 @@ use priscus_report::{Channel, Package, Source, SourceKind};
 
 use super::SystemCollector;
 use super::apt::{self, AptList};
+use super::apt_sources;
 use crate::report::rfc3339_utc;
 use crate::root::Root;
 
@@ -56,6 +57,7 @@ impl SystemCollector for Dpkg {
             container: None,
             read_from: STATUS.to_owned(),
             channel: Channel {
+                repos: apt_sources::read_repos(root),
                 lists_updated_at,
                 ..Channel::default()
             },

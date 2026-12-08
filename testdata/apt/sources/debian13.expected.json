@@ -1,0 +1,23 @@
+[
+  {
+    "uri": "http://deb.debian.org/debian",
+    "suite": "trixie",
+    "components": [
+      "main"
+    ]
+  },
+  {
+    "uri": "http://deb.debian.org/debian",
+    "suite": "trixie-updates",
+    "components": [
+      "main"
+    ]
+  },
+  {
+    "uri": "http://deb.debian.org/debian-security",
+    "suite": "trixie-security",
+    "components": [
+      "main"
+    ]
+  }
+]
