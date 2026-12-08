@@ -1,7 +1,10 @@
+pub mod apk;
 pub mod deb;
 pub mod npm;
+mod outbound;
 pub mod pep440;
 pub mod pypi;
+mod repo_index;
 pub mod upstream;
 
 use std::cmp::Ordering;
@@ -64,9 +67,16 @@ pub trait Ecosystem: Send + Sync {
     /// Epoch and first release component: versions with the same pair share a major.
     fn major(&self, version: &str) -> Option<(u64, u64)>;
     fn upstream(&self) -> Upstream;
+
+    /// Whether the leading numeric components of `version` start with `prefix`, which is how a
+    /// pin range like `3.1.*` reads. An epoch is not a component. An ecosystem whose versions
+    /// don't start with dotted numbers overrides this.
+    fn in_range(&self, version: &str, prefix: &[u64]) -> bool {
+        leading_components(version).starts_with(prefix)
+    }
 }
 
-static ECOSYSTEMS: [&dyn Ecosystem; 3] = [&deb::Deb, &pypi::Pypi, &npm::Npm];
+static ECOSYSTEMS: [&dyn Ecosystem; 4] = [&deb::Deb, &apk::Apk, &pypi::Pypi, &npm::Npm];
 
 pub fn ecosystems() -> &'static [&'static dyn Ecosystem] {
     &ECOSYSTEMS
@@ -74,6 +84,20 @@ pub fn ecosystems() -> &'static [&'static dyn Ecosystem] {
 
 pub fn find(id: &str) -> Option<&'static dyn Ecosystem> {
     ecosystems().iter().copied().find(|e| e.id() == id)
+}
+
+/// The dotted numbers a version starts with, after any `1:` or `1!` epoch: `2:3.1.4-5` is `[3, 1, 4]`.
+fn leading_components(version: &str) -> Vec<u64> {
+    let release = version
+        .split_once([':', '!'])
+        .map_or(version, |(_, rest)| rest);
+    let end = release
+        .find(|c: char| !c.is_ascii_digit() && c != '.')
+        .unwrap_or(release.len());
+    release[..end]
+        .split('.')
+        .map_while(|part| part.parse().ok())
+        .collect()
 }
 
 /// Drift of the first differing component: index 0 is major, 1 minor, anything later patch.
@@ -85,6 +109,44 @@ fn drift_by_position(installed: &[u64], latest: &[u64]) -> Drift {
         Some(0) => Drift::Major,
         Some(1) => Drift::Minor,
         _ => Drift::Patch,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leading_components_stop_at_the_first_non_numeric_part() {
+        for (version, want) in [
+            ("3.1.4", vec![3, 1, 4]),
+            ("2:3.1.4-5", vec![3, 1, 4]),
+            ("1!2.0rc1", vec![2, 0]),
+            ("1.2.3+dfsg-1", vec![1, 2, 3]),
+            ("1.2.", vec![1, 2]),
+            ("v1.2", vec![]),
+            ("", vec![]),
+        ] {
+            assert_eq!(leading_components(version), want, "{version:?}");
+        }
+    }
+
+    #[test]
+    fn in_range_matches_whole_components() {
+        let pypi = find("pypi").unwrap();
+        for (version, prefix, want) in [
+            ("3.1.2", &[3][..], true),
+            ("3.1.2", &[3, 1], true),
+            ("3.10.0", &[3, 1], false),
+            ("3", &[3, 1], false),
+            ("4.0", &[3], false),
+        ] {
+            assert_eq!(
+                pypi.in_range(version, prefix),
+                want,
+                "{version} in {prefix:?}"
+            );
+        }
     }
 }
 

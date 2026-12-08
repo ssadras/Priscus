@@ -123,7 +123,7 @@ async fn ecosystems_come_from_the_registry() {
         ecosystems[0],
         json!({ "id": "deb", "label": "Debian and Ubuntu" })
     );
-    assert_eq!(ecosystems.as_array().unwrap().len(), 3);
+    assert_eq!(ecosystems.as_array().unwrap().len(), 4);
 }
 
 #[tokio::test]
@@ -301,6 +301,34 @@ async fn host_detail_and_packages_follow_the_documented_shape() {
     assert_eq!(curl["latest"], "7.2");
     assert_eq!(curl["drift"], "minor");
     assert_eq!(curl["upstream"], Value::Null);
+}
+
+#[tokio::test]
+async fn host_header_carries_the_age_of_the_apt_lists() {
+    let world = World::new().await;
+    let ada = world.user("ada").await;
+    let host = world.host("web-03", &[&ada], Access::Owned).await;
+    let mut deb = deb_source(&[("curl", "7.1", "7.1")]);
+    deb["channel"] = json!({ "lists_updated_at": "2026-11-20T06:02:11Z" });
+    world.report(&host, vec![deb]).await;
+    let idle = world.host("idle", &[&ada], Access::Owned).await;
+
+    for path in [
+        format!("/api/v1/hosts/{}", host.id),
+        format!("/api/v1/hosts/{}/packages", host.id),
+    ] {
+        let reply = world.get(&ada, &path).await.ok();
+        let header = reply.get("host").unwrap_or(&reply);
+        assert_eq!(
+            header["apt_lists_updated_at"], "2026-11-20T06:02:11Z",
+            "{path}"
+        );
+    }
+    let idle = world
+        .get(&ada, &format!("/api/v1/hosts/{}", idle.id))
+        .await
+        .ok();
+    assert_eq!(idle["apt_lists_updated_at"], Value::Null);
 }
 
 #[tokio::test]
@@ -659,7 +687,7 @@ async fn status_reports_the_resolver_and_failed_lookups() {
     let Seeded { world, ada, .. } = seeded().await;
     assert_eq!(
         world.get(&ada, "/api/v1/status").await.ok(),
-        json!({ "resolver": null, "upstream_errors": 0 })
+        json!({ "resolver": null, "upstream_errors": 0, "outbox_queued": 0, "outbox_given_up": 0 })
     );
     world
         .db
@@ -686,7 +714,9 @@ async fn status_reports_the_resolver_and_failed_lookups() {
                 "checked": 5,
                 "errors": 1
             },
-            "upstream_errors": 1
+            "upstream_errors": 1,
+            "outbox_queued": 0,
+            "outbox_given_up": 0
         })
     );
 }

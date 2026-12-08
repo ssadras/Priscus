@@ -1,0 +1,27 @@
+Package: ca-certificates
+Version: 20250419+deb13u1
+Installed-Size: 156
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: openssl (>= 1.1.1), debconf (>= 0.5)
+Description: Bundle of trusted certificate authorities
+Homepage: https://example.org/ca-certificates
+Section: misc
+Priority: optional
+Filename: pool/main/c/ca-certificates/ca-certificates_20250419+deb13u1_amd64.deb
+Size: 160000
+SHA256: f56796bdc5788dce6d54a538e1b1cfd8a3340f104e1e5c57a3389c390591a318
+
+Package: curl
+Version: 8.14.1-2+deb13u1
+Installed-Size: 517
+Maintainer: Example Maintainers <maintainers@example.org>
+Architecture: amd64
+Depends: libc6 (>= 2.34), libcurl4t64 (= 8.14.1-2+deb13u1), zlib1g (>= 1:1.1.4)
+Description: Command line tool for transferring data with URL syntax
+Homepage: https://example.org/curl
+Section: utils
+Priority: optional
+Filename: pool/main/c/curl/curl_8.14.1-2+deb13u1_amd64.deb
+Size: 530000
+SHA256: 415731f6e96566597fe3f37d60438d9a8f939c898d33d1f69304229152ef3ba4

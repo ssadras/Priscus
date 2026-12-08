@@ -4,6 +4,10 @@ data_dir = "/var/lib/priscus"
 agents_dir = "/usr/local/share/priscus/agents"
 # health_listen = "127.0.0.1:9090"
 
+# Reverse proxies whose X-Forwarded-For / Forwarded headers name the real client, for the
+# login throttle. Leave empty when browsers connect directly.
+# trusted_proxies = ["127.0.0.1"]
+
 # Omit when behind a reverse proxy.
 # [tls]
 # cert = "/etc/priscus/tls/cert.pem"
@@ -13,6 +17,7 @@ agents_dir = "/usr/local/share/priscus/agents"
 interval = "30m"
 cache_ttl = "12h"
 contact = ""                # URL or address sent in registry User-Agents
+# allow_private_repos = true  # fetch from private addresses too, for an internal package mirror
 [resolver.limits]
 npm = { rps = 10, concurrency = 4 }
 crates_api = { rps = 1, concurrency = 1 }

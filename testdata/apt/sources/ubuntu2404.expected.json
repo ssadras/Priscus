@@ -1,0 +1,42 @@
+[
+  {
+    "uri": "http://archive.ubuntu.com/ubuntu/",
+    "suite": "noble",
+    "components": [
+      "main",
+      "universe",
+      "restricted",
+      "multiverse"
+    ]
+  },
+  {
+    "uri": "http://archive.ubuntu.com/ubuntu/",
+    "suite": "noble-updates",
+    "components": [
+      "main",
+      "universe",
+      "restricted",
+      "multiverse"
+    ]
+  },
+  {
+    "uri": "http://archive.ubuntu.com/ubuntu/",
+    "suite": "noble-backports",
+    "components": [
+      "main",
+      "universe",
+      "restricted",
+      "multiverse"
+    ]
+  },
+  {
+    "uri": "http://security.ubuntu.com/ubuntu/",
+    "suite": "noble-security",
+    "components": [
+      "main",
+      "universe",
+      "restricted",
+      "multiverse"
+    ]
+  }
+]

@@ -1,8 +1,9 @@
 use std::collections::VecDeque;
 use std::ffi::OsString;
-use std::fs::{self, File, Metadata};
+use std::fs::{self, File, Metadata, OpenOptions};
 use std::io::{self, Read};
 use std::os::unix::ffi::OsStringExt;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Component, Path, PathBuf};
 
 use rustix::fd::OwnedFd;
@@ -10,6 +11,9 @@ use rustix::fs::{CWD, Dir, Mode, OFlags, ResolveFlags, openat2};
 use rustix::io::Errno;
 
 const MAX_SYMLINKS: u32 = 40;
+/// The largest file read from a tree. A container's files are not trusted, and the agent
+/// has to stay within its memory budget. The biggest real `dpkg/status` is a few MiB.
+const MAX_FILE_BYTES: u64 = 32 << 20;
 const RESOLVE: ResolveFlags = ResolveFlags::IN_ROOT.union(ResolveFlags::NO_MAGICLINKS);
 
 /// A file tree the collectors read from: the host's `/` or a container's `/proc/<pid>/root`.
@@ -62,11 +66,11 @@ impl Root {
         let fd = openat2(
             &self.dir,
             path,
-            OFlags::RDONLY | OFlags::CLOEXEC,
+            OFlags::RDONLY | OFlags::CLOEXEC | OFlags::NONBLOCK,
             Mode::empty(),
             RESOLVE,
         )?;
-        Ok(fd.into())
+        accept_only_plain(path, File::from(fd))
     }
 
     pub fn read_to_string(&self, path: &Path) -> io::Result<String> {
@@ -111,7 +115,16 @@ impl Root {
 
     /// For kernels without `openat2` (before 5.6).
     pub(crate) fn open_fallback(&self, path: &Path) -> io::Result<File> {
-        File::open(self.resolve_fallback(path)?)
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(
+                OFlags::NONBLOCK
+                    .bits()
+                    .try_into()
+                    .expect("flag fits in i32"),
+            )
+            .open(self.resolve_fallback(path)?)?;
+        accept_only_plain(path, file)
     }
 
     // Walks the path one component at a time, so every symlink is read and re-anchored at the root
@@ -144,6 +157,29 @@ impl Root {
         }
         Ok(self.base.join(resolved))
     }
+}
+
+/// Directories and regular files of a sane size only. Opening is non-blocking, so a FIFO in a
+/// container cannot hang the agent, and a device such as `/dev/zero` never gets read.
+fn accept_only_plain(path: &Path, file: File) -> io::Result<File> {
+    let metadata = file.metadata()?;
+    if metadata.is_dir() {
+        return Ok(file);
+    }
+    if !metadata.is_file() {
+        return Err(io::Error::other(format!(
+            "{} is not a regular file",
+            path.display()
+        )));
+    }
+    if metadata.len() > MAX_FILE_BYTES {
+        return Err(io::Error::other(format!(
+            "{} is {} bytes, over the {MAX_FILE_BYTES} byte limit",
+            path.display(),
+            metadata.len()
+        )));
+    }
+    Ok(file)
 }
 
 fn components_of(path: &Path) -> VecDeque<OsString> {
@@ -258,5 +294,33 @@ mod tests {
             6
         );
         assert!(!fixture.root.exists(Path::new("/../secret.txt")));
+    }
+
+    #[test]
+    fn a_fifo_or_an_oversized_file_is_refused_instead_of_read() {
+        let fixture = fixture("hostile");
+        let tree = fixture.outer.join("tree");
+        rustix::fs::mknodat(
+            CWD,
+            tree.join("pipe"),
+            rustix::fs::FileType::Fifo,
+            Mode::RUSR | Mode::WUSR,
+            0,
+        )
+        .unwrap();
+        File::create(tree.join("huge"))
+            .unwrap()
+            .set_len(MAX_FILE_BYTES + 1)
+            .unwrap();
+        for path in ["/pipe", "/huge"] {
+            let results = [
+                fixture.root.open(Path::new(path)),
+                fixture.root.open_fallback(Path::new(path)),
+            ];
+            for result in results {
+                assert!(result.is_err(), "{path}");
+            }
+        }
+        assert!(fixture.root.read_to_string(Path::new("/file.txt")).is_ok());
     }
 }

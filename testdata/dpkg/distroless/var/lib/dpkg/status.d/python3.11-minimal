@@ -1,0 +1,20 @@
+Package: python3.11-minimal
+Source: python3.11
+Version: 3.11.2-6+deb12u6
+Architecture: amd64
+Maintainer: Matthias Klose <doko@debian.org>
+Installed-Size: 6762
+Pre-Depends: libc6 (>= 2.35)
+Depends: libpython3.11-minimal (= 3.11.2-6+deb12u6), libexpat1 (>= 2.1~beta3), zlib1g (>= 1:1.2.0)
+Recommends: python3.11
+Suggests: binfmt-support
+Conflicts: binfmt-support (<< 1.1.2)
+Section: python
+Priority: optional
+Multi-Arch: allowed
+Description: Minimal subset of the Python language (version 3.11)
+ This package contains the interpreter and some essential modules.  It can
+ be used in the boot process for some basic tasks.
+ See /usr/share/doc/python3.11-minimal/README.Debian for a list of the modules
+ contained in this package.
+Cnf-Visible-Pkgname: python3.11

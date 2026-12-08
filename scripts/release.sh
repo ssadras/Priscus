@@ -25,6 +25,7 @@ for arch in $archs; do
     cp "target/$arch-unknown-linux-musl/release/priscus-server" "$stage/bin/"
     cp -r dist/agents "$stage/share/agents"
     cp -r deploy/systemd deploy/install-server.sh deploy/server.example.toml "$stage/deploy/"
+    cp scripts/acceptance/restore-check.sh "$stage/deploy/"
     tar -czf "dist/$name.tar.gz" -C dist "$name"
     rm -rf "$stage"
 done

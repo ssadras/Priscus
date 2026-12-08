@@ -1,6 +1,7 @@
 pub mod discover;
 mod node;
 mod python;
+mod systemd;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

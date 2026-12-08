@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 pub const FORMAT: u32 = 1;
 
-// Converting older shapes lives in one place and is added together with format 2.
+/// There is no older format yet. When format 2 exists, the server also accepts format 1 and
+/// converts it in one function here (architecture 6.1).
 pub fn supported(format: u32) -> bool {
     format == FORMAT
 }

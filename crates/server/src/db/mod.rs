@@ -1,12 +1,16 @@
+mod check;
 mod migrate;
 
-use std::path::{Path, PathBuf};
+use std::fs::OpenOptions;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
 use rusqlite::{Connection, OpenFlags};
 
+pub use check::{Health, inspect};
 pub use migrate::migrate;
 
 const READERS: usize = 4;
@@ -95,16 +99,6 @@ impl Db {
         .await??;
         Ok(value)
     }
-
-    /// Writes a consistent copy to `dest`, which must not exist. Runs on the writer because
-    /// `VACUUM INTO` is refused on read-only connections and inside transactions.
-    pub async fn backup(self: &Arc<Self>, dest: PathBuf) -> anyhow::Result<()> {
-        let db = self.clone();
-        tokio::task::spawn_blocking(move || {
-            vacuum_into(&db.writer.lock().expect("writer mutex poisoned"), &dest)
-        })
-        .await?
-    }
 }
 
 fn connect(target: &str) -> anyhow::Result<Connection> {
@@ -118,11 +112,46 @@ fn connect(target: &str) -> anyhow::Result<Connection> {
     Ok(conn)
 }
 
+/// Writes a consistent copy of the database `conn` is open on to `dest`, readable by its
+/// owner only because the file holds password hashes. It refuses to replace a file.
 fn vacuum_into(conn: &Connection, dest: &Path) -> anyhow::Result<()> {
     let dest_text = dest
         .to_str()
         .with_context(|| format!("backup path {} is not valid UTF-8", dest.display()))?;
-    conn.execute("VACUUM INTO ?1", [dest_text])
-        .with_context(|| format!("writing backup {}", dest.display()))?;
-    Ok(())
+    // VACUUM INTO accepts an empty file, so creating it first fixes its mode before any data
+    // is written, and create_new keeps the refusal to overwrite.
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(dest)
+        .with_context(|| format!("creating backup {}", dest.display()))?;
+    let copied = conn
+        .execute("VACUUM INTO ?1", [dest_text])
+        .with_context(|| format!("writing backup {}", dest.display()));
+    if copied.is_err() {
+        // A failed copy leaves the empty file behind, which would block the next attempt.
+        std::fs::remove_file(dest).with_context(|| format!("removing {}", dest.display()))?;
+    }
+    copied.map(drop)
+}
+
+/// Copies the database at `db_path` to `dest` while a server may be using it, then checks
+/// the copy. Fails if there is no database, rather than creating an empty one to copy.
+pub fn backup_file(db_path: &Path, dest: &Path) -> anyhow::Result<Health> {
+    let source = Connection::open_with_flags(
+        db_path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .with_context(|| format!("opening database {}", db_path.display()))?;
+    source.execute_batch("PRAGMA busy_timeout = 5000")?;
+    vacuum_into(&source, dest)?;
+    let health = inspect(dest)?;
+    anyhow::ensure!(
+        health.is_intact(),
+        "the backup {} failed its integrity check: {}",
+        dest.display(),
+        health.integrity.join("; ")
+    );
+    Ok(health)
 }

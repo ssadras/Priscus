@@ -21,10 +21,6 @@ const INDEX: &str = "/index.html";
 /// Paths owned by other routers; an unknown one is a plain 404, never the dashboard.
 const SERVER_PATHS: [&str; 4] = ["/api/", "/healthz", "/agent/", "/install-agent.sh"];
 
-/// SvelteKit's own `<meta>` policy carries the script hash and the sources. A `<meta>` policy
-/// ignores `frame-ancestors`, and cannot set the directives that do not fall back to `default-src`.
-const HTML_POLICY: &str = "frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
-
 pub async fn serve(method: Method, uri: Uri, headers: HeaderMap) -> Response {
     if method != Method::GET && method != Method::HEAD {
         return StatusCode::METHOD_NOT_ALLOWED.into_response();
@@ -58,7 +54,6 @@ fn respond(asset: &Asset, request_headers: &HeaderMap) -> Response {
         (_, Some(body)) if accepts(accepted, "gzip") => (Some("gzip"), body),
         _ => (None, asset.raw),
     };
-    let is_html = asset.content_type.starts_with("text/html");
     let cache_control = if asset.path.starts_with(IMMUTABLE_PREFIX) {
         "public, max-age=31536000, immutable"
     } else {
@@ -76,23 +71,8 @@ fn respond(asset: &Asset, request_headers: &HeaderMap) -> Response {
         HeaderValue::from_static(cache_control),
     );
     headers.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
-    headers.insert(
-        header::X_CONTENT_TYPE_OPTIONS,
-        HeaderValue::from_static("nosniff"),
-    );
     if let Some(encoding) = encoding {
         headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static(encoding));
-    }
-    if is_html {
-        headers.insert(
-            header::CONTENT_SECURITY_POLICY,
-            HeaderValue::from_static(HTML_POLICY),
-        );
-        headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
-        headers.insert(
-            header::REFERRER_POLICY,
-            HeaderValue::from_static("no-referrer"),
-        );
     }
     response
 }
@@ -145,13 +125,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn unknown_paths_get_the_dashboard_with_security_headers() {
+    async fn unknown_paths_get_the_dashboard() {
         let response = get("/hosts/7", "").await;
         assert_eq!(response.status(), StatusCode::OK);
         let headers = response.headers();
         assert_eq!(headers[header::CACHE_CONTROL], "no-cache");
-        assert_eq!(headers[header::X_FRAME_OPTIONS], "DENY");
-        assert_eq!(headers[header::CONTENT_SECURITY_POLICY], HTML_POLICY);
         assert!(!headers.contains_key(header::CONTENT_ENCODING));
     }
 

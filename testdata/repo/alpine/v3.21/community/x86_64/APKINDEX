@@ -1,0 +1,44 @@
+C:Q16Zlds1kHFfKocfjq1M8HaeKdJt0=
+P:nodejs
+V:22.13.1-r0
+A:x86_64
+S:16000000
+I:48000000
+T:JavaScript runtime built on V8 engine
+U:https://example.org/nodejs
+L:MIT
+o:nodejs
+m:Example Maintainer <maintainer@example.org>
+t:1736000000
+c:9690950bf78d69049eb916154c609783fd2ed40d
+D:ada-libs brotli-libs so:libc.musl-x86_64.so.1
+
+C:Q1hXFBwhEcmYCiH5rs7PEqyHyGpm8=
+P:python3
+V:3.12.9-r0
+A:x86_64
+S:10000000
+I:30000000
+T:A high-level scripting language
+U:https://example.org/python3
+L:PSF-2.0
+o:python3
+m:Example Maintainer <maintainer@example.org>
+t:1736000000
+c:80dd0a3e16d05b975a9fa37f27c78d7608caf7ae
+D:libffi so:libc.musl-x86_64.so.1
+
+C:Q1AXafLIpGIxmaF6RToJImJ+Yq3Mg=
+P:zlib
+V:1.3.1-r3
+A:x86_64
+S:16666
+I:50000
+T:A compression/decompression Library
+U:https://example.org/zlib
+L:Zlib
+o:zlib
+m:Example Maintainer <maintainer@example.org>
+t:1736000000
+c:57968f12798767ae5da8b15a0c383ad79d0f338b
+D:so:libc.musl-x86_64.so.1

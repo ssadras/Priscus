@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::time::Duration;
 
 use anyhow::{Context, bail};
@@ -15,6 +16,10 @@ pub struct Config {
     /// Agent binaries and `SHA256SUMS` that `/agent/{file}` hands to hosts.
     pub agents_dir: PathBuf,
     pub health_listen: Option<SocketAddr>,
+    /// Reverse proxies whose `X-Forwarded-For` and `Forwarded` headers name the real client.
+    /// Requests from any other address are taken at the address they come from.
+    #[serde(deserialize_with = "cidrs")]
+    pub trusted_proxies: Vec<Cidr>,
     pub tls: Option<Tls>,
     pub resolver: Resolver,
     pub hosts: Hosts,
@@ -39,7 +44,70 @@ pub struct Resolver {
     #[serde(deserialize_with = "duration")]
     pub cache_ttl: Duration,
     pub contact: String,
+    /// Fetch from loopback, private, link-local and unique-local addresses too, for an internal
+    /// package mirror. By default only public addresses are fetched, because hosts choose the
+    /// repository URLs the server downloads.
+    pub allow_private_repos: bool,
     pub limits: BTreeMap<String, RegistryLimit>,
+}
+
+/// An IP network such as `10.0.0.0/8`; a bare address is a single-host network.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cidr {
+    network: IpAddr,
+    prefix_len: u8,
+}
+
+impl Cidr {
+    pub fn contains(&self, ip: IpAddr) -> bool {
+        match (self.network, ip.to_canonical()) {
+            (IpAddr::V4(network), IpAddr::V4(ip)) => {
+                let mask = u32::MAX
+                    .checked_shl(32 - u32::from(self.prefix_len))
+                    .unwrap_or(0);
+                (u32::from(network) ^ u32::from(ip)) & mask == 0
+            }
+            (IpAddr::V6(network), IpAddr::V6(ip)) => {
+                let mask = u128::MAX
+                    .checked_shl(128 - u32::from(self.prefix_len))
+                    .unwrap_or(0);
+                (u128::from(network) ^ u128::from(ip)) & mask == 0
+            }
+            _ => false,
+        }
+    }
+}
+
+impl FromStr for Cidr {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Cidr, String> {
+        let invalid = || format!("invalid network {text:?}: expected an address or address/prefix");
+        let (address, prefix) = match text.split_once('/') {
+            Some((address, prefix)) => (address, Some(prefix)),
+            None => (text, None),
+        };
+        let network: IpAddr = address.parse().map_err(|_| invalid())?;
+        let max_prefix = if network.is_ipv4() { 32 } else { 128 };
+        let prefix_len = match prefix {
+            Some(prefix) => prefix.parse().map_err(|_| invalid())?,
+            None => max_prefix,
+        };
+        if prefix_len > max_prefix {
+            return Err(invalid());
+        }
+        Ok(Cidr {
+            network,
+            prefix_len,
+        })
+    }
+}
+
+fn cidrs<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Cidr>, D::Error> {
+    Vec::<String>::deserialize(deserializer)?
+        .iter()
+        .map(|text| text.parse().map_err(serde::de::Error::custom))
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -88,8 +156,9 @@ pub struct Smtp {
     pub host: String,
     pub port: u16,
     pub security: SmtpSecurity,
-    pub username: String,
-    pub password_file: PathBuf,
+    /// Both or neither: without them the relay is used unauthenticated.
+    pub username: Option<String>,
+    pub password_file: Option<PathBuf>,
     pub from: String,
 }
 
@@ -123,6 +192,7 @@ impl Default for Config {
             data_dir: "/var/lib/priscus".into(),
             agents_dir: "/usr/local/share/priscus/agents".into(),
             health_listen: None,
+            trusted_proxies: Vec::new(),
             tls: None,
             resolver: Resolver::default(),
             hosts: Hosts::default(),
@@ -140,6 +210,7 @@ impl Default for Resolver {
             interval: Duration::from_secs(30 * 60),
             cache_ttl: Duration::from_secs(12 * 3600),
             contact: String::new(),
+            allow_private_repos: false,
             limits: BTreeMap::new(),
         }
     }
@@ -198,6 +269,11 @@ impl Config {
             if limit.rps == 0 || limit.concurrency == 0 {
                 bail!("resolver.limits.{registry}: rps and concurrency must be at least 1");
             }
+        }
+        if let Some(smtp) = &config.smtp
+            && smtp.username.is_some() != smtp.password_file.is_some()
+        {
+            bail!("smtp.username and smtp.password_file go together");
         }
         if config.runtime.worker_threads == 0 {
             bail!("runtime.worker_threads must be at least 1");
@@ -286,6 +362,36 @@ mod tests {
         assert_eq!(config.listen.port(), 8443);
         assert_eq!(config.resolver.interval, Duration::from_secs(1800));
         assert_eq!(config.origin(), "http://localhost:8443");
+    }
+
+    #[test]
+    fn trusted_proxies_are_addresses_or_networks() {
+        let config =
+            Config::parse("trusted_proxies = [\"127.0.0.1\", \"10.0.0.0/8\", \"fd00::/8\"]")
+                .unwrap();
+        let trusted = |ip: &str| {
+            config
+                .trusted_proxies
+                .iter()
+                .any(|c| c.contains(ip.parse().unwrap()))
+        };
+        for (ip, want) in [
+            ("127.0.0.1", true),
+            ("127.0.0.2", false),
+            ("10.200.3.4", true),
+            ("11.0.0.1", false),
+            ("fd12::1", true),
+            ("fe80::1", false),
+            ("::ffff:10.1.1.1", true),
+        ] {
+            assert_eq!(trusted(ip), want, "{ip}");
+        }
+        for text in [
+            "trusted_proxies = [\"10.0.0.0/33\"]",
+            "trusted_proxies = [\"proxy\"]",
+        ] {
+            assert!(Config::parse(text).is_err(), "{text}");
+        }
     }
 
     #[test]

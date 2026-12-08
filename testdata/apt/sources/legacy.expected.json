@@ -1,0 +1,40 @@
+[
+  {
+    "uri": "http://deb.debian.org/debian",
+    "suite": "bookworm",
+    "components": [
+      "main",
+      "contrib"
+    ]
+  },
+  {
+    "uri": "http://deb.debian.org/debian",
+    "suite": "bookworm-updates",
+    "components": [
+      "main",
+      "contrib"
+    ]
+  },
+  {
+    "uri": "http://security.debian.org/debian-security",
+    "suite": "bookworm-security",
+    "components": [
+      "main",
+      "contrib"
+    ]
+  },
+  {
+    "uri": "https://download.docker.com/linux/debian",
+    "suite": "bookworm",
+    "components": [
+      "stable"
+    ]
+  },
+  {
+    "uri": "https://deb.nodesource.com/node_22.x",
+    "suite": "nodistro",
+    "components": [
+      "main"
+    ]
+  }
+]

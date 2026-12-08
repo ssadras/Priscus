@@ -1,4 +1,6 @@
+use std::collections::HashMap;
 use std::io::Read;
+use std::sync::Mutex;
 
 use axum::Json;
 use axum::body::Bytes;
@@ -22,6 +24,33 @@ const MAX_PACKAGES: usize = 200_000;
 const MAX_NAME_BYTES: usize = 256;
 const MAX_TEXT_BYTES: usize = 1_024;
 
+/// A host reports a few times a day. This allows a burst of `BURST` reports, such as repeated
+/// manual runs, and then one every `INTERVAL_SECS`, so a leaked host token cannot be used to
+/// keep the database writer busy.
+const BURST: i64 = 10;
+const INTERVAL_SECS: i64 = 30;
+
+/// Generic cell rate algorithm: one number per host, the time at which its allowance is spent.
+#[derive(Default)]
+pub struct ReportThrottle {
+    spent_until: Mutex<HashMap<i64, i64>>,
+}
+
+impl ReportThrottle {
+    /// `Err` holds the seconds to wait.
+    fn admit(&self, host_id: i64, now: i64) -> Result<(), u64> {
+        let mut spent_until = self.spent_until.lock().expect("throttle mutex poisoned");
+        let spent = spent_until.entry(host_id).or_insert(now);
+        *spent = (*spent).max(now);
+        let wait = *spent - now - (BURST - 1) * INTERVAL_SECS;
+        if wait > 0 {
+            return Err(wait.unsigned_abs());
+        }
+        *spent += INTERVAL_SECS;
+        Ok(())
+    }
+}
+
 #[derive(Serialize, TS)]
 pub struct Accepted {
     host: String,
@@ -33,6 +62,10 @@ pub async fn post(
     headers: HeaderMap,
     body: Bytes,
 ) -> Result<Json<Accepted>, ApiError> {
+    state
+        .report_throttle
+        .admit(host.id, crate::now())
+        .map_err(|retry_after_secs| ApiError::RateLimited { retry_after_secs })?;
     let is_gzip = match headers
         .get(header::CONTENT_ENCODING)
         .map(|value| value.as_bytes())
@@ -90,19 +123,14 @@ fn parse(body: &[u8], is_gzip: bool) -> Result<Report, ApiError> {
         body.to_vec()
     };
 
-    let report = match serde_json::from_slice::<Report>(&json) {
-        Ok(report) => report,
-        Err(error) => {
-            // A newer format may differ in shape, so name the format before blaming the JSON.
-            return Err(match serde_json::from_slice::<FormatOnly>(&json) {
-                Ok(FormatOnly { format }) if !supported(format) => unsupported_format(format),
-                _ => ApiError::BadRequest(format!("invalid report: {error}")),
-            });
-        }
-    };
-    if !supported(report.format) {
-        return Err(unsupported_format(report.format));
+    let invalid =
+        |error: serde_json::Error| ApiError::BadRequest(format!("invalid report: {error}"));
+    // A newer format may differ in shape, so name the format before blaming the JSON.
+    let FormatOnly { format } = serde_json::from_slice(&json).map_err(invalid)?;
+    if !supported(format) {
+        return Err(unsupported_format(format));
     }
+    let report: Report = serde_json::from_slice(&json).map_err(invalid)?;
     validate(&report).map_err(ApiError::BadRequest)?;
     Ok(report)
 }
@@ -114,7 +142,7 @@ struct FormatOnly {
 
 fn unsupported_format(format: u32) -> ApiError {
     ApiError::UnsupportedFormat(format!(
-        "report format {format} is not supported, this server accepts format {FORMAT}"
+        "report format {format} is not supported, this server accepts format {FORMAT} only"
     ))
 }
 

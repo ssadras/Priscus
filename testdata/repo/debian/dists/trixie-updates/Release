@@ -1,0 +1,10 @@
+Origin: Example
+Label: Example
+Suite: stable-updates
+Codename: trixie-updates
+Date: Sat, 09 Aug 2025 09:57:10 UTC
+Architectures: all amd64 arm64
+Components: main
+Description: Example archive (trixie-updates)
+SHA256:
+ 538bf34181dc5412e97f0b5c557830a5a59bdeee54c884301869959150984193      572 main/binary-amd64/Packages.xz

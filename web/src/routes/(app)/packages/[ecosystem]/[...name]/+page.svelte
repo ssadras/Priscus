@@ -1,7 +1,10 @@
 <script lang="ts">
   import DriftBadge from '#lib/components/DriftBadge.svelte';
   import RelativeTime from '#lib/components/RelativeTime.svelte';
+  import RuleDialog from '#lib/components/RuleDialog.svelte';
+  import type { PackageRow } from '#lib/api/types.gen.ts';
   import { versionGap } from '#lib/format.ts';
+  import type { RuleTarget } from '#lib/rules.ts';
 
   let { data } = $props();
   const detail = $derived(data.detail);
@@ -9,6 +12,21 @@
   const ecosystem = $derived(
     data.ecosystems.find((e) => e.id === detail.ecosystem)?.label ?? detail.ecosystem,
   );
+
+  let ruleTarget = $state<RuleTarget | null>(null);
+
+  function openRule(row: PackageRow) {
+    ruleTarget = {
+      ecosystem: detail.ecosystem,
+      name: detail.name,
+      version: row.version,
+      latest: row.latest,
+      hostId: row.host_id,
+      hostName: row.host_name,
+      environment: row.environment,
+      sourceId: row.source_id,
+    };
+  }
 </script>
 
 <svelte:head><title>{detail.name} · Priscus</title></svelte:head>
@@ -66,6 +84,7 @@
           <th>Gap</th>
           <th>Drift</th>
           <th class="num">Behind</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -77,11 +96,26 @@
             <td class="mono">{versionGap(row)}</td>
             <td><DriftBadge drift={row.drift} /></td>
             <td class="num">{row.releases_behind ?? ''}</td>
+            <td>
+              {#if row.viewer_owns}
+                <button
+                  class="small"
+                  aria-label="Rule for {row.host_name}"
+                  onclick={() => openRule(row)}
+                >
+                  Rule
+                </button>
+              {/if}
+            </td>
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
+{/if}
+
+{#if ruleTarget}
+  <RuleDialog target={ruleTarget} onclose={() => (ruleTarget = null)} />
 {/if}
 
 <style>
@@ -117,5 +151,9 @@
   }
   .uncounted {
     opacity: 0.6;
+  }
+  .small {
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
   }
 </style>

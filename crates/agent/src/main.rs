@@ -2,6 +2,7 @@
 mod log;
 mod apps;
 mod config;
+mod containers;
 mod host;
 mod report;
 mod root;
@@ -9,8 +10,6 @@ mod send;
 mod system;
 
 use std::fs::{self, File};
-use std::net::Shutdown;
-use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -20,14 +19,6 @@ use config::Config;
 use root::Root;
 
 const USAGE: &str = "usage: priscus-agent [--config PATH] <run [--print] | check | version>";
-const CAP_DAC_READ_SEARCH: u32 = 2;
-const CAP_SYS_PTRACE: u32 = 19;
-const DEFAULT_SOCKETS: [&str; 3] = [
-    "/run/docker.sock",
-    "/var/run/docker.sock",
-    "/run/podman/podman.sock",
-];
-
 enum Command {
     Run { print: bool },
     Check,
@@ -120,7 +111,14 @@ fn run(config: &Config, print: bool) -> Result<()> {
 fn check(config: &Config) -> Result<()> {
     config.read_token().context("token is not usable")?;
     println!("{}", toml::to_string(&config.with_masked_token())?);
-    let missing = missing_privileges(config);
+    let containers = containers::check(&config.containers);
+    for line in containers.scanned {
+        println!("scan: {line}");
+    }
+    let missing: Vec<String> = missing_privileges(config)
+        .into_iter()
+        .chain(containers.missing)
+        .collect();
     if missing.is_empty() {
         println!("no privileges missing");
     }
@@ -145,60 +143,7 @@ fn missing_privileges(config: &Config) -> Vec<String> {
             missing.push(format!("cannot read app path {}: {error}", path.display()));
         }
     }
-    if !config.containers.enabled {
-        return missing;
-    }
-    let sockets: Vec<PathBuf> = if config.containers.sockets.is_empty() {
-        DEFAULT_SOCKETS
-            .iter()
-            .map(PathBuf::from)
-            .filter(|socket| socket.exists())
-            .collect()
-    } else {
-        config.containers.sockets.clone()
-    };
-    if sockets.is_empty() {
-        missing.push("no container runtime socket found".to_owned());
-    }
-    for socket in sockets {
-        match UnixStream::connect(&socket) {
-            Ok(stream) => drop(stream.shutdown(Shutdown::Both)),
-            Err(error) => missing.push(format!(
-                "cannot read {} (need group docker or root): {error}",
-                socket.display()
-            )),
-        }
-    }
-    let capabilities = effective_capabilities();
-    for (bit, name, why) in [
-        (
-            CAP_SYS_PTRACE,
-            "CAP_SYS_PTRACE",
-            "reading /proc/<pid>/root of containers",
-        ),
-        (
-            CAP_DAC_READ_SEARCH,
-            "CAP_DAC_READ_SEARCH",
-            "reading files owned by other users",
-        ),
-    ] {
-        if capabilities & (1 << bit) == 0 {
-            missing.push(format!("not running with {name} ({why})"));
-        }
-    }
     missing
-}
-
-fn effective_capabilities() -> u64 {
-    fs::read_to_string("/proc/self/status")
-        .ok()
-        .and_then(|status| {
-            let hex = status
-                .lines()
-                .find_map(|line| line.strip_prefix("CapEff:"))?;
-            u64::from_str_radix(hex.trim(), 16).ok()
-        })
-        .unwrap_or(0)
 }
 
 #[cfg(test)]

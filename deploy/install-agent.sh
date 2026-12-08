@@ -147,16 +147,35 @@ Wants=network-online.target
 Type=oneshot
 User=priscus-agent
 ExecStart=/usr/local/bin/priscus-agent run
+TimeoutStartSec=30min
 
 # Reading other users' /proc entries and app directories needs these two;
 # install-agent.sh --minimal removes them with a drop-in.
 AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
 CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
 NoNewPrivileges=yes
+# The agent only reads, and lists services with systemctl and dpkg-query, which this filter
+# also covers. /proc stays fully visible: other users' processes are what it looks at.
 ProtectSystem=strict
 ProtectHome=read-only
-PrivateTmp=yes
 ReadOnlyPaths=/
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0077
 UNIT
 cat >"$unit_dir/priscus-agent.timer" <<'UNIT'
 [Unit]

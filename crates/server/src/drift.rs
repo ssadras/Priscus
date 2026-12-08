@@ -1,6 +1,7 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+use std::hash::Hash;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,6 +14,7 @@ use crate::ecosystem::pep440;
 use crate::ecosystem::upstream::{Release, Upstream};
 use crate::ecosystem::{self, Drift, Ecosystem};
 use crate::now;
+use crate::rules::{self, Effect, Place, RowContext, Rule};
 
 const RECOMPUTE_ALL_EVERY: Duration = Duration::from_secs(3600);
 
@@ -26,12 +28,17 @@ pub enum Scope {
 struct Input<'a> {
     installed: &'a str,
     candidate: Option<&'a str>,
+    /// The newest version in the source's repository indexes, for rows without a candidate.
+    repo_latest: Option<&'a str>,
     releases: &'a [Release],
     latest_tag: Option<&'a str>,
     /// `major.minor` of the source's Python, from its channel.
     python: Option<&'a str>,
     direct: Option<bool>,
     behind_since: Option<i64>,
+    place: Place<'a>,
+    /// The rules for the row's package, oldest first.
+    rules: &'a [Rule],
     now: i64,
 }
 
@@ -42,6 +49,8 @@ struct Derived {
     releases_behind: Option<i64>,
     drift: Drift,
     behind_since: Option<i64>,
+    rule_id: Option<i64>,
+    effect: Option<&'static str>,
     counted: bool,
 }
 
@@ -51,16 +60,18 @@ struct Candidate<'a> {
 }
 
 /// Recomputes the derived columns of the installed rows in `scope` and returns the ids of
-/// those that changed.
+/// those that changed. Alert rules match those rows in the same transaction.
 pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<Vec<i64>> {
     let mut rows = Vec::new();
     let mut select = conn.prepare_cached(
         "SELECT i.id, i.package_id, p.ecosystem, i.version, i.candidate, i.direct,
                 json_extract(s.channel, '$.python'),
-                i.latest, i.latest_in_major, i.releases_behind, i.drift, i.behind_since, i.counted
+                i.latest, i.latest_in_major, i.releases_behind, i.drift, i.behind_since, i.counted,
+                p.name, s.id, s.host_id, h.environment_id, i.rule_id, i.effect, s.channel, h.arch
          FROM installed i
          JOIN packages p ON p.id = i.package_id
          JOIN sources s ON s.id = i.source_id
+         JOIN hosts h ON h.id = s.host_id
          WHERE (:host IS NULL OR s.host_id = :host)
            AND (:package IS NULL OR i.package_id = :package)",
     )?;
@@ -71,11 +82,17 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
                 Ok(Row {
                     id: row.get(0)?,
                     package_id: row.get(1)?,
+                    package: row.get(13)?,
+                    source_id: row.get(14)?,
+                    host_id: row.get(15)?,
+                    environment_id: row.get(16)?,
                     ecosystem: row.get(2)?,
                     version: row.get(3)?,
                     candidate: row.get(4)?,
                     direct: row.get(5)?,
                     python: row.get(6)?,
+                    channel: row.get(19)?,
+                    arch: row.get(20)?,
                     stored: Stored {
                         latest: row.get(7)?,
                         latest_in_major: row.get(8)?,
@@ -83,6 +100,8 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
                         drift: row.get(10)?,
                         behind_since: row.get(11)?,
                         counted: row.get(12)?,
+                        rule_id: row.get(17)?,
+                        effect: row.get(18)?,
                     },
                 })
             },
@@ -102,29 +121,53 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
         "UPDATE installed
          SET latest = :latest, latest_in_major = :latest_in_major,
              releases_behind = :releases_behind, drift = :drift,
-             behind_since = :behind_since, counted = :counted
+             behind_since = :behind_since, rule_id = :rule_id, effect = :effect,
+             counted = :counted
          WHERE id = :id",
     )?;
     let mut upstreams: HashMap<i64, StoredUpstream> = HashMap::new();
+    let mut rules: HashMap<i64, Vec<Rule>> = HashMap::new();
+    let mut owners: HashMap<i64, Vec<i64>> = HashMap::new();
+    let mut indexes: HashMap<i64, Vec<i64>> = HashMap::new();
     let mut changed = Vec::new();
     for row in rows {
         let Some(ecosystem) = ecosystem::find(&row.ecosystem) else {
             continue;
         };
-        let upstream = match upstreams.entry(row.package_id) {
-            Entry::Occupied(known) => known.into_mut(),
-            Entry::Vacant(unseen) => unseen.insert(load_upstream(conn, row.package_id)?),
+        let upstream = cached(&mut upstreams, row.package_id, || {
+            load_upstream(conn, row.package_id)
+        })?;
+        let rules = cached(&mut rules, row.package_id, || {
+            rules::for_package(conn, &row.ecosystem, &row.package)
+        })?;
+        let host_owners = cached(&mut owners, row.host_id, || load_owners(conn, row.host_id))?;
+        let repo_latest = match row.candidate {
+            Some(_) => None,
+            None => {
+                let index_ids = cached(&mut indexes, row.source_id, || {
+                    source_indexes(conn, ecosystem, row.channel.as_deref(), row.arch.as_deref())
+                })?;
+                newest_in_indexes(conn, ecosystem, index_ids, &row.package)?
+            }
         };
         let derived = derive(
             ecosystem,
             &Input {
                 installed: &row.version,
                 candidate: row.candidate.as_deref(),
+                repo_latest: repo_latest.as_deref(),
                 releases: &upstream.releases,
                 latest_tag: upstream.latest_tag.as_deref(),
                 python: row.python.as_deref(),
                 direct: row.direct,
                 behind_since: row.stored.behind_since,
+                place: Place {
+                    source_id: row.source_id,
+                    host_id: row.host_id,
+                    environment_id: row.environment_id,
+                    host_owners,
+                },
+                rules,
                 now,
             },
         );
@@ -138,10 +181,13 @@ pub fn recompute(conn: &Connection, scope: Scope, now: i64) -> rusqlite::Result<
             ":releases_behind": derived.releases_behind,
             ":drift": derived.drift.as_str(),
             ":behind_since": derived.behind_since,
+            ":rule_id": derived.rule_id,
+            ":effect": derived.effect,
             ":counted": derived.counted,
         })?;
         changed.push(row.id);
     }
+    crate::alerts::match_changed(conn, &changed, now)?;
     Ok(changed)
 }
 
@@ -160,11 +206,17 @@ pub async fn recompute_hourly(db: Arc<Db>) {
 struct Row {
     id: i64,
     package_id: i64,
+    package: String,
+    source_id: i64,
+    host_id: i64,
+    environment_id: Option<i64>,
     ecosystem: String,
     version: String,
     candidate: Option<String>,
     direct: Option<bool>,
     python: Option<String>,
+    channel: Option<String>,
+    arch: Option<String>,
     stored: Stored,
 }
 
@@ -175,6 +227,8 @@ struct Stored {
     releases_behind: Option<i64>,
     drift: String,
     behind_since: Option<i64>,
+    rule_id: Option<i64>,
+    effect: Option<String>,
     counted: bool,
 }
 
@@ -185,8 +239,83 @@ impl Stored {
             && self.releases_behind == derived.releases_behind
             && self.drift == derived.drift.as_str()
             && self.behind_since == derived.behind_since
+            && self.rule_id == derived.rule_id
+            && self.effect.as_deref() == derived.effect
             && self.counted == derived.counted
     }
+}
+
+/// The value for `key`, loading it on first use.
+fn cached<K: Hash + Eq, V>(
+    map: &mut HashMap<K, V>,
+    key: K,
+    load: impl FnOnce() -> rusqlite::Result<V>,
+) -> rusqlite::Result<&V> {
+    match map.entry(key) {
+        Entry::Occupied(known) => Ok(known.into_mut()),
+        Entry::Vacant(unseen) => Ok(unseen.insert(load()?)),
+    }
+}
+
+fn load_owners(conn: &Connection, host_id: i64) -> rusqlite::Result<Vec<i64>> {
+    conn.prepare_cached("SELECT user_id FROM host_owners WHERE host_id = :host")?
+        .query_map(named_params! { ":host": host_id }, |row| row.get(0))?
+        .collect()
+}
+
+/// The ids of the stored indexes of the repositories the source's channel names.
+fn source_indexes(
+    conn: &Connection,
+    ecosystem: &dyn Ecosystem,
+    channel: Option<&str>,
+    arch: Option<&str>,
+) -> rusqlite::Result<Vec<i64>> {
+    let (Some(channel), Some(arch)) = (channel, arch) else {
+        return Ok(Vec::new());
+    };
+    let urls = ecosystem
+        .upstream()
+        .index_urls(channel, arch)
+        .map_err(|e| rusqlite::Error::FromSqlConversionFailure(0, Type::Text, Box::new(e)))?;
+    let mut select = conn.prepare_cached("SELECT id FROM repo_indexes WHERE url = :url")?;
+    urls.iter()
+        .filter_map(|url| {
+            select
+                .query_row(named_params! { ":url": url }, |row| row.get(0))
+                .optional()
+                .transpose()
+        })
+        .collect()
+}
+
+fn newest_in_indexes(
+    conn: &Connection,
+    ecosystem: &dyn Ecosystem,
+    index_ids: &[i64],
+    package: &str,
+) -> rusqlite::Result<Option<String>> {
+    let mut select = conn.prepare_cached(
+        "SELECT version FROM repo_index_entries WHERE index_id = :index AND name = :name",
+    )?;
+    let mut newest: Option<String> = None;
+    for index_id in index_ids {
+        let listed: Option<Option<String>> = select
+            .query_row(
+                named_params! { ":index": index_id, ":name": package },
+                |row| row.get(0),
+            )
+            .optional()?;
+        let Some(Some(version)) = listed else {
+            continue;
+        };
+        let is_newer = newest
+            .as_deref()
+            .is_none_or(|known| ecosystem.compare(&version, known) == Some(Ordering::Greater));
+        if is_newer {
+            newest = Some(version);
+        }
+    }
+    Ok(newest)
 }
 
 struct StoredUpstream {
@@ -231,9 +360,38 @@ fn derive(ecosystem: &dyn Ecosystem, input: &Input) -> Derived {
         Some(tag) if !ecosystem.is_prerelease(installed) => Some(tag),
         _ => highest,
     };
-    let drift = latest.map_or(Drift::Unknown, |latest| {
+    let latest_drift = latest.map_or(Drift::Unknown, |latest| {
         ecosystem.classify(installed, latest)
     });
+
+    let rule = rules::winning(
+        input.rules,
+        &RowContext {
+            place: &input.place,
+            drift: latest_drift,
+            latest,
+            now: input.now,
+        },
+    );
+    let effect = rule.map(|rule| &rule.effect);
+    // A pin accepts the highest version in its range. If none is newer, the installed version
+    // is the newest the pin allows, so the row is current rather than unknown.
+    let (effective_latest, drift) = match effect {
+        Some(Effect::Pin { range }) => {
+            let in_range = |version: &str| ecosystem.in_range(version, range.prefix());
+            let pinned = candidates
+                .iter()
+                .rev()
+                .map(|c| c.version)
+                .find(|version| in_range(version))
+                .or_else(|| in_range(installed).then_some(installed));
+            let drift = pinned.map_or(Drift::Unknown, |pinned| {
+                ecosystem.classify(installed, pinned)
+            });
+            (pinned, drift)
+        }
+        _ => (latest, latest_drift),
+    };
 
     let latest_in_major = ecosystem.major(installed).and_then(|major| {
         let same_major = candidates
@@ -242,7 +400,7 @@ fn derive(ecosystem: &dyn Ecosystem, input: &Input) -> Derived {
             .find(|c| ecosystem.major(c.version) == Some(major))?;
         is_newer(same_major.version).then(|| same_major.version.to_owned())
     });
-    let releases_behind = latest.filter(|_| is_registry).map(|latest| {
+    let releases_behind = effective_latest.filter(|_| is_registry).map(|latest| {
         let behind = candidates.iter().filter(|c| {
             is_newer(c.version) && ecosystem.compare(c.version, latest) != Some(Ordering::Greater)
         });
@@ -257,6 +415,7 @@ fn derive(ecosystem: &dyn Ecosystem, input: &Input) -> Derived {
             .or(input.behind_since)
             .unwrap_or(input.now)
     });
+    let hides = matches!(effect, Some(Effect::Ignore { .. } | Effect::Snooze { .. }));
 
     Derived {
         latest: latest.map(str::to_owned),
@@ -264,7 +423,9 @@ fn derive(ecosystem: &dyn Ecosystem, input: &Input) -> Derived {
         releases_behind,
         drift,
         behind_since,
-        counted: is_behind && input.direct != Some(false),
+        rule_id: rule.map(|rule| rule.id),
+        effect: rule.map(|rule| rule.effect.kind()),
+        counted: is_behind && input.direct != Some(false) && !hides,
     }
 }
 
@@ -276,6 +437,7 @@ fn candidates<'a>(
     if !is_registry {
         return input
             .candidate
+            .or(input.repo_latest)
             .map(|version| Candidate {
                 version,
                 released_at: None,
@@ -306,6 +468,7 @@ fn candidates<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rules::Scope;
 
     fn release(version: &str, released_at: i64) -> Release {
         Release {
@@ -322,12 +485,41 @@ mod tests {
         Input {
             installed,
             candidate: None,
+            repo_latest: None,
             releases,
             latest_tag: None,
             python: None,
             direct: None,
             behind_since: None,
+            place: Place {
+                source_id: 1,
+                host_id: 1,
+                environment_id: None,
+                host_owners: &[AUTHOR],
+            },
+            rules: &[],
             now: 1000,
+        }
+    }
+
+    const AUTHOR: i64 = 7;
+
+    fn rule(id: i64, effect: Effect) -> Rule {
+        Rule {
+            id,
+            ecosystem: "pypi".into(),
+            package: "flask".into(),
+            scope: Scope::Host(1),
+            effect,
+            reason: None,
+            author_id: AUTHOR,
+            created_at: 0,
+        }
+    }
+
+    fn pin(range: &str) -> Effect {
+        Effect::Pin {
+            range: range.parse().unwrap(),
         }
     }
 
@@ -470,5 +662,105 @@ mod tests {
     fn a_missing_candidate_is_unknown() {
         let deb = ecosystem::find("deb").unwrap();
         assert_eq!(derive(deb, &input("1.0-1", &[])).drift, Drift::Unknown);
+    }
+
+    #[test]
+    fn r2_pin_decides_drift_by_the_highest_version_in_range() {
+        let releases = [
+            release("1.0", 10),
+            release("1.1", 20),
+            release("2.0", 30),
+            release("2.1", 40),
+        ];
+        let rules = [rule(3, pin("1.*"))];
+        let mut row = input("1.0", &releases);
+        row.rules = &rules;
+        let derived = pypi(row);
+        assert_eq!(
+            derived.latest.as_deref(),
+            Some("2.1"),
+            "the true latest is kept"
+        );
+        assert_eq!(derived.drift, Drift::Minor);
+        assert_eq!(derived.releases_behind, Some(1));
+        assert_eq!((derived.rule_id, derived.effect), (Some(3), Some("pin")));
+        assert!(derived.counted);
+    }
+
+    #[test]
+    fn r2_a_row_at_the_top_of_its_pin_is_current_and_uncounted() {
+        let releases = [release("1.0", 10), release("1.1", 20), release("2.0", 30)];
+        let rules = [rule(3, pin("1.*"))];
+        let mut row = input("1.1", &releases);
+        row.rules = &rules;
+        let derived = pypi(row);
+        assert_eq!(derived.latest.as_deref(), Some("2.0"));
+        assert_eq!(derived.drift, Drift::Current);
+        assert_eq!(derived.behind_since, None);
+        assert!(!derived.counted);
+    }
+
+    #[test]
+    fn r2_a_pin_without_newer_versions_in_range_keeps_the_row_current() {
+        let deb = ecosystem::find("deb").unwrap();
+        let rules = [Rule {
+            ecosystem: "deb".into(),
+            ..rule(3, pin("1.*"))
+        }];
+        let mut row = input("1.2-1", &[]);
+        row.candidate = Some("2.0-1");
+        row.rules = &rules;
+        let derived = derive(deb, &row);
+        assert_eq!(derived.latest.as_deref(), Some("2.0-1"));
+        assert_eq!(derived.drift, Drift::Current);
+        assert!(!derived.counted);
+    }
+
+    #[test]
+    fn r1_ignore_keeps_the_drift_but_does_not_count_it() {
+        let releases = [release("1.0", 10), release("2.0", 20)];
+        let rules = [rule(4, Effect::Ignore { classes: None })];
+        let mut row = input("1.0", &releases);
+        row.rules = &rules;
+        let derived = pypi(row);
+        assert_eq!(derived.drift, Drift::Major);
+        assert_eq!((derived.rule_id, derived.effect), (Some(4), Some("ignore")));
+        assert!(!derived.counted);
+    }
+
+    #[test]
+    fn r1_ignore_classes_leave_other_classes_counted() {
+        let releases = [release("1.0", 10), release("1.1", 20)];
+        let rules = [rule(
+            4,
+            Effect::Ignore {
+                classes: Some(vec![Drift::Major]),
+            },
+        )];
+        let mut row = input("1.0", &releases);
+        row.rules = &rules;
+        let derived = pypi(row);
+        assert_eq!((derived.drift, derived.rule_id), (Drift::Minor, None));
+        assert!(derived.counted);
+    }
+
+    #[test]
+    fn r3_a_snooze_hides_drift_until_its_date() {
+        let releases = [release("1.0", 10), release("1.1", 20)];
+        let rules = [rule(
+            5,
+            Effect::Snooze {
+                until: Some(2000),
+                until_latest: None,
+            },
+        )];
+        for (now, counted) in [(1999, false), (2000, true)] {
+            let mut row = input("1.0", &releases);
+            row.rules = &rules;
+            row.now = now;
+            let derived = pypi(row);
+            assert_eq!(derived.counted, counted, "now = {now}");
+            assert_eq!(derived.rule_id.is_some(), !counted, "now = {now}");
+        }
     }
 }

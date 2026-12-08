@@ -43,6 +43,10 @@ export function relativeTime(iso: string, now = Date.now()): string {
   return format.format(0, 'second');
 }
 
+export function ageInDays(iso: string, now = Date.now()): number {
+  return Math.floor((now - Date.parse(iso)) / 86_400_000);
+}
+
 export function absoluteTime(iso: string): string {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: 'medium',

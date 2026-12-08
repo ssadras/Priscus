@@ -13,7 +13,7 @@ fn report_files() -> Vec<PathBuf> {
     let mut files: Vec<_> = fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("reading {}: {e}", dir.display()))
         .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter(|path| path.to_string_lossy().ends_with("-v1.json"))
         .collect();
     files.sort();
     files
@@ -73,5 +73,6 @@ fn empty_channel_serializes_without_fields() {
 #[test]
 fn only_the_current_format_is_supported() {
     assert!(supported(FORMAT));
+    assert!(!supported(FORMAT - 1));
     assert!(!supported(FORMAT + 1));
 }

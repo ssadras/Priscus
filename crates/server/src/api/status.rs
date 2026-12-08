@@ -15,6 +15,10 @@ pub struct Status {
     pub resolver: Option<ResolverRun>,
     /// Packages on visible hosts whose last registry lookup failed.
     pub upstream_errors: i64,
+    /// Emails waiting to be sent or retried.
+    pub outbox_queued: i64,
+    /// Emails that failed for 24 hours and will not be tried again.
+    pub outbox_given_up: i64,
 }
 
 #[derive(Debug, Serialize, TS)]
@@ -35,7 +39,7 @@ struct StoredRun {
 }
 
 pub async fn get(State(state): State<AppState>, viewer: Viewer) -> Result<Json<Status>, ApiError> {
-    let (stored, upstream_errors) = state
+    let (stored, upstream_errors, outbox_queued, outbox_given_up) = state
         .db
         .read(move |conn| {
             let stored: Option<String> = conn
@@ -57,7 +61,16 @@ pub async fn get(State(state): State<AppState>, viewer: Viewer) -> Result<Json<S
                 named_params! { ":viewer": viewer.user_id() },
                 |row| row.get(0),
             )?;
-            Ok((stored, upstream_errors))
+            // Mail is the user's own alerts, so the counts reveal nothing about hosts.
+            let (outbox_queued, outbox_given_up) = conn.query_row(
+                "SELECT COALESCE(SUM(created_at + :give_up > :now), 0),
+                        COALESCE(SUM(created_at + :give_up <= :now), 0)
+                 FROM outbox
+                 WHERE sent_at IS NULL",
+                named_params! { ":give_up": crate::mail::GIVE_UP_AFTER_SECS, ":now": crate::now() },
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?;
+            Ok((stored, upstream_errors, outbox_queued, outbox_given_up))
         })
         .await?;
     let resolver = stored
@@ -73,5 +86,7 @@ pub async fn get(State(state): State<AppState>, viewer: Viewer) -> Result<Json<S
     Ok(Json(Status {
         resolver,
         upstream_errors,
+        outbox_queued,
+        outbox_given_up,
     }))
 }

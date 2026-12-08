@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { get } from '#lib/api/client.ts';
   import type { PackagePage } from '#lib/api/types.gen.ts';
@@ -7,7 +6,7 @@
   import DriftBar from '#lib/components/DriftBar.svelte';
   import Filters from '#lib/components/Filters.svelte';
   import { formatCount, packageHref } from '#lib/format.ts';
-  import { withParam } from '#lib/query.ts';
+  import { readFilters } from '#lib/filters.ts';
 
   let { data } = $props();
 
@@ -15,22 +14,15 @@
   let nextCursor = $derived(data.first.next_cursor);
   let loading = $state(false);
   let loadError = $state('');
-  let search: ReturnType<typeof setTimeout>;
-
-  function typed(event: Event) {
-    const value = (event.currentTarget as HTMLInputElement).value;
-    clearTimeout(search);
-    search = setTimeout(() => {
-      goto(withParam(page.url.search, 'q', value), { replace: true, reset: false });
-    }, 250);
-  }
 
   async function loadMore() {
     loading = true;
     loadError = '';
     try {
-      const query = Object.fromEntries(page.url.searchParams);
-      const more = await get<PackagePage>('/packages', { ...query, cursor: nextCursor ?? '' });
+      const more = await get<PackagePage>('/packages', {
+        ...readFilters(page.url.searchParams),
+        cursor: nextCursor ?? '',
+      });
       packages = [...packages, ...more.packages];
       nextCursor = more.next_cursor;
     } catch (caught) {
@@ -48,14 +40,12 @@
 <h1>Packages</h1>
 
 <div class="toolbar">
-  <input
-    type="search"
-    placeholder="Search by name"
-    aria-label="Search packages by name"
-    value={page.url.searchParams.get('q') ?? ''}
-    oninput={typed}
+  <Filters
+    fields={['q', 'environment', 'access', 'ecosystem', 'drift']}
+    searchLabel="packages"
+    environments={data.environments}
+    ecosystems={data.ecosystems}
   />
-  <Filters fields={['ecosystem', 'drift']} ecosystems={data.ecosystems} />
 </div>
 
 {#if packages.length === 0}

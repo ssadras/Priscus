@@ -166,7 +166,7 @@ The implementation plan §5.1 defines the error types. These rules govern their 
 - No macros where a function works. A declarative macro needs a comment explaining why a function can't do it.
 - Derive what's needed (`Debug`, `Clone`, `PartialEq`, `serde`) and no more. Don't derive `Default` on types with no meaningful default.
 - Async only in the server. Never block in async code: SQLite goes through `Db::read`/`Db::write` (`spawn_blocking`).
-- SQL is written inline as readable, formatted string literals with named parameters, next to the code that uses it. No SQL built by string concatenation except the `Viewer::VISIBLE` constant.
+- SQL is written inline as readable, formatted string literals with named parameters, next to the code that uses it. No SQL built by string concatenation except the constants `Viewer::VISIBLE` and `hosts::RELATION`.
 
 ## 10. TypeScript and Svelte specifics
 

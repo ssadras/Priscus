@@ -1,10 +1,29 @@
 <script lang="ts">
-  import type { InstalledPackage } from '#lib/api/types.gen.ts';
+  import type { Host, HostSource, InstalledPackage } from '#lib/api/types.gen.ts';
   import { versionGap } from '#lib/format.ts';
+  import { describeEffect, type RuleTarget } from '#lib/rules.ts';
   import DriftBadge from './DriftBadge.svelte';
   import RelativeTime from './RelativeTime.svelte';
+  import RuleDialog from './RuleDialog.svelte';
 
-  let { packages }: { packages: InstalledPackage[] } = $props();
+  let { packages, source, host }: { packages: InstalledPackage[]; source: HostSource; host: Host } =
+    $props();
+
+  const canSetRules = $derived(host.relation !== 'public');
+  let ruleTarget = $state<RuleTarget | null>(null);
+
+  function openRule(row: InstalledPackage) {
+    ruleTarget = {
+      ecosystem: source.ecosystem,
+      name: row.name,
+      version: row.version,
+      latest: row.latest,
+      hostId: host.id,
+      hostName: host.name,
+      environment: host.environment,
+      sourceId: source.id,
+    };
+  }
 </script>
 
 <table>
@@ -34,15 +53,32 @@
           {/if}
         </td>
         <td>
-          {#if row.rule}<span class="tag">{row.rule.effect}</span>{/if}
+          {#if row.rule}
+            <span class="tag" title={row.rule.reason ?? undefined}>
+              {describeEffect(row.rule.effect)}
+            </span>
+          {/if}
+          {#if canSetRules}
+            <button class="small" aria-label="Rule for {row.name}" onclick={() => openRule(row)}>
+              Rule
+            </button>
+          {/if}
         </td>
       </tr>
     {/each}
   </tbody>
 </table>
 
+{#if ruleTarget}
+  <RuleDialog target={ruleTarget} onclose={() => (ruleTarget = null)} />
+{/if}
+
 <style>
   .uncounted {
     opacity: 0.6;
+  }
+  .small {
+    padding: 0 0.5rem;
+    font-size: 0.8rem;
   }
 </style>

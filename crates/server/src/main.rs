@@ -4,11 +4,15 @@ use std::path::PathBuf;
 
 use anyhow::{Context, bail};
 use clap::{Parser, Subcommand};
+use priscus_server::alerts;
+use priscus_server::auth::link::{self, Purpose};
 use priscus_server::auth::{self, Access, password};
 use priscus_server::config::{Config, LogFormat};
-use priscus_server::db::Db;
+use priscus_server::db::{self, Db};
 use priscus_server::drift;
 use priscus_server::ecosystem::upstream::Http;
+use priscus_server::housekeeping;
+use priscus_server::mail;
 use priscus_server::resolve::Resolver;
 use priscus_server::{AppState, app, health_app, now};
 use rusqlite::{OptionalExtension, named_params};
@@ -16,7 +20,6 @@ use tokio::net::TcpListener;
 use tokio::runtime::Builder;
 use tracing::info;
 
-const MIN_PASSWORD_CHARS: usize = 10;
 const MAX_BLOCKING_THREADS: usize = 8;
 
 #[derive(Parser)]
@@ -36,6 +39,8 @@ enum Command {
     Migrate,
     /// Write a consistent copy of the database to PATH
     Backup { path: PathBuf },
+    /// Check the database file: integrity, schema version and rows per table
+    CheckDb,
     /// Print the effective configuration
     CheckConfig,
     #[command(subcommand)]
@@ -54,6 +59,10 @@ enum UserCommand {
         #[arg(long)]
         admin: bool,
     },
+    /// List users, one per line
+    List,
+    /// Print a one-hour password reset link for the user
+    Reset { email: String },
 }
 
 #[derive(Subcommand)]
@@ -74,6 +83,25 @@ fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::CheckConfig => println!("{config:#?}"),
         Command::Serve => serve(config)?,
+        Command::Backup { path } => {
+            let health = db::backup_file(&database_path(&config), &path)?;
+            println!(
+                "wrote {} (schema version {})",
+                path.display(),
+                health.schema_version
+            );
+        }
+        Command::CheckDb => {
+            let health = db::inspect(&database_path(&config))?;
+            println!("integrity_check: {}", health.integrity.join("; "));
+            println!("schema_version: {}", health.schema_version);
+            for (table, rows) in &health.row_counts {
+                println!("{table}: {rows}");
+            }
+            if !health.is_intact() {
+                bail!("the database failed its integrity check");
+            }
+        }
         command => {
             let runtime = Builder::new_current_thread().build()?;
             runtime.block_on(run_admin_command(command, config))?;
@@ -91,9 +119,6 @@ async fn run_admin_command(command: Command, config: Config) -> anyhow::Result<(
                 .await?;
             println!("database is at schema version {version}");
         }
-        Command::Backup { path } => {
-            db.backup(path).await?;
-        }
         Command::User(UserCommand::Add { email, name, admin }) => {
             let password = read_password()?;
             let hash = password::hash(&password)?;
@@ -101,6 +126,60 @@ async fn run_admin_command(command: Command, config: Config) -> anyhow::Result<(
             db.write(move |conn| auth::create_user(conn, &user_email, &name, &hash, admin, now()))
                 .await
                 .with_context(|| format!("creating user {email}"))?;
+        }
+        Command::User(UserCommand::List) => {
+            let users = db
+                .read(|conn| {
+                    conn.prepare(
+                        "SELECT email, name, is_admin, disabled_at IS NOT NULL, password_hash IS NULL
+                         FROM users
+                         ORDER BY email",
+                    )?
+                    .query_map([], |row| {
+                        Ok((
+                            row.get::<_, String>(0)?,
+                            row.get::<_, String>(1)?,
+                            row.get::<_, bool>(2)?,
+                            row.get::<_, bool>(3)?,
+                            row.get::<_, bool>(4)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                })
+                .await?;
+            for (email, name, is_admin, is_disabled, invite_pending) in users {
+                let flags: Vec<_> = [
+                    (is_admin, "admin"),
+                    (is_disabled, "disabled"),
+                    (invite_pending, "invited"),
+                ]
+                .into_iter()
+                .filter_map(|(set, label)| set.then_some(label))
+                .collect();
+                println!("{email}\t{name}\t{}", flags.join(","));
+            }
+        }
+        Command::User(UserCommand::Reset { email }) => {
+            let user_email = email.clone();
+            let reset_token = db
+                .write(move |conn| {
+                    let user_id: Option<i64> = conn
+                        .query_row(
+                            "SELECT id FROM users WHERE email = :email",
+                            named_params! { ":email": user_email },
+                            |row| row.get(0),
+                        )
+                        .optional()?;
+                    user_id
+                        .map(|id| link::issue(conn, id, Purpose::Reset, now()))
+                        .transpose()
+                })
+                .await
+                .with_context(|| format!("creating a reset link for {email}"))?;
+            let Some(reset_token) = reset_token else {
+                bail!("no user with email {email}")
+            };
+            println!("{}", link::url(&config, Purpose::Reset, &reset_token));
         }
         Command::Host(HostCommand::Add {
             name,
@@ -136,7 +215,9 @@ async fn run_admin_command(command: Command, config: Config) -> anyhow::Result<(
             };
             println!("{token}");
         }
-        Command::Serve | Command::CheckConfig => unreachable!("handled in main"),
+        Command::Serve | Command::CheckConfig | Command::Backup { .. } | Command::CheckDb => {
+            unreachable!("handled in main")
+        }
     }
     Ok(())
 }
@@ -148,9 +229,7 @@ fn read_password() -> anyhow::Result<String> {
         .read_line(&mut line)
         .context("reading password from stdin")?;
     let password = line.trim_end_matches(['\r', '\n']);
-    if password.chars().count() < MIN_PASSWORD_CHARS {
-        bail!("password must have at least {MIN_PASSWORD_CHARS} characters");
-    }
+    password::check_length(password).map_err(anyhow::Error::msg)?;
     Ok(password.to_owned())
 }
 
@@ -184,10 +263,16 @@ fn serve(config: Config) -> anyhow::Result<()> {
         let resolver = Resolver::new(
             state.db.clone(),
             &state.config,
-            Http::new(&state.config.resolver.contact)?,
+            Http::new(&state.config.resolver)?,
         );
         tokio::spawn(resolver.run(state.resolver_wake.clone()));
         tokio::spawn(drift::recompute_hourly(state.db.clone()));
+        tokio::spawn(alerts::run(state.db.clone(), state.config.clone()));
+        tokio::spawn(mail::run(state.db.clone(), mail::channels(&state.config)?));
+        tokio::spawn(housekeeping::run(
+            state.db.clone(),
+            state.config.retention.changes,
+        ));
         if let Some(listener) = health_listener {
             tokio::spawn(axum::serve(listener, health_app(state.clone())).into_future());
         }

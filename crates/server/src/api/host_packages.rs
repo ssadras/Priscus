@@ -2,7 +2,8 @@ use std::collections::HashMap;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use rusqlite::{Connection, named_params};
+use rusqlite::types::Type;
+use rusqlite::{Connection, Row, named_params};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -13,6 +14,7 @@ use super::rollup::{Counts, rfc3339};
 use crate::AppState;
 use crate::auth::viewer::Viewer;
 use crate::ecosystem::Drift;
+use crate::rules::{Effect, EffectColumns};
 
 #[derive(Debug, Serialize, TS)]
 pub struct HostPackages {
@@ -53,15 +55,33 @@ pub struct InstalledPackage {
 #[derive(Debug, Serialize, TS)]
 pub struct AppliedRule {
     pub id: i64,
-    /// `ignore`, `pin` or `snooze`.
-    pub effect: String,
-    pub range: Option<String>,
+    pub effect: Effect,
+    pub reason: Option<String>,
 }
 
 #[derive(Debug, Serialize, TS)]
 pub struct UpstreamState {
     pub status: UpstreamStatus,
     pub checked_at: String,
+}
+
+fn applied_rule(row: &Row) -> rusqlite::Result<Option<AppliedRule>> {
+    let Some(id) = row.get(11)? else {
+        return Ok(None);
+    };
+    let effect = Effect::from_columns(EffectColumns {
+        kind: row.get(12)?,
+        classes: row.get(13)?,
+        range: row.get(14)?,
+        until: row.get(15)?,
+        until_latest: row.get(16)?,
+    })
+    .map_err(|error| rusqlite::Error::FromSqlConversionFailure(12, Type::Text, error.into()))?;
+    Ok(Some(AppliedRule {
+        id,
+        effect,
+        reason: row.get(17)?,
+    }))
 }
 
 fn load(conn: &Connection, viewer: &Viewer, host: Host) -> rusqlite::Result<HostPackages> {
@@ -94,7 +114,8 @@ fn load(conn: &Connection, viewer: &Viewer, host: Host) -> rusqlite::Result<Host
     let mut statement = conn.prepare(&format!(
         "SELECT i.source_id, i.id, p.name, i.version, i.latest, i.latest_in_major, i.drift,
                 i.releases_behind, i.behind_since, i.direct, i.counted,
-                r.id, i.effect, r.range, u.status, u.checked_at
+                r.id, r.kind, r.classes, r.range, r.until, r.until_latest, r.reason,
+                u.status, u.checked_at
          FROM installed i
          JOIN sources s ON s.id = i.source_id
          JOIN packages p ON p.id = i.package_id
@@ -108,8 +129,7 @@ fn load(conn: &Connection, viewer: &Viewer, host: Host) -> rusqlite::Result<Host
     let rows = statement.query_map(
         named_params! { ":host": host.id, ":viewer": viewer.user_id() },
         |row| {
-            let rule_id: Option<i64> = row.get(11)?;
-            let upstream_status: Option<UpstreamStatus> = row.get(14)?;
+            let upstream_status: Option<UpstreamStatus> = row.get(18)?;
             let behind_since: Option<i64> = row.get(8)?;
             let package = InstalledPackage {
                 installed_id: row.get(1)?,
@@ -122,18 +142,11 @@ fn load(conn: &Connection, viewer: &Viewer, host: Host) -> rusqlite::Result<Host
                 behind_since: behind_since.map(rfc3339),
                 direct: row.get(9)?,
                 counted: row.get(10)?,
-                rule: match (rule_id, row.get::<_, Option<String>>(12)?) {
-                    (Some(id), Some(effect)) => Some(AppliedRule {
-                        id,
-                        effect,
-                        range: row.get(13)?,
-                    }),
-                    _ => None,
-                },
+                rule: applied_rule(row)?,
                 upstream: match upstream_status {
                     Some(status) => Some(UpstreamState {
                         status,
-                        checked_at: rfc3339(row.get(15)?),
+                        checked_at: rfc3339(row.get(19)?),
                     }),
                     None => None,
                 },

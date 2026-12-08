@@ -1,3 +1,4 @@
+pub mod link;
 pub mod password;
 pub mod session;
 pub mod token;
@@ -57,7 +58,9 @@ pub fn create_user(
          VALUES (:email, :name, :hash, :admin, :now)",
         named_params! { ":email": email, ":name": name, ":hash": password_hash, ":admin": is_admin, ":now": now },
     )?;
-    Ok(conn.last_insert_rowid())
+    let user_id = conn.last_insert_rowid();
+    crate::alerts::create_starter_rule(conn, user_id, now)?;
+    Ok(user_id)
 }
 
 /// Returns the host id and its token. The token is not stored and cannot be shown again.
@@ -209,5 +212,37 @@ impl FromRequestParts<AppState> for SessionViewer {
             return Err(ApiError::Forbidden);
         }
         Ok(SessionViewer(viewer))
+    }
+}
+
+/// An administrator authenticated by a browser session. Holds no `Viewer`: admin endpoints
+/// manage users and orphan hosts, and admins get no extra view of host data (architecture 9.1).
+pub struct AdminSession {
+    pub user_id: i64,
+}
+
+impl FromRequestParts<AppState> for AdminSession {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<AdminSession, ApiError> {
+        let SessionViewer(viewer) = SessionViewer::from_request_parts(parts, state).await?;
+        let user_id = viewer.user_id();
+        let is_admin = state
+            .db
+            .read(move |conn| {
+                conn.query_row(
+                    "SELECT is_admin FROM users WHERE id = :id",
+                    named_params! { ":id": user_id },
+                    |row| row.get::<_, bool>(0),
+                )
+            })
+            .await?;
+        if !is_admin {
+            return Err(ApiError::Forbidden);
+        }
+        Ok(AdminSession { user_id })
     }
 }

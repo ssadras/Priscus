@@ -198,7 +198,7 @@ On kernels without `openat2`, `Root` falls back to resolving symlinks component 
 - Candidates and repo are computed in the agent from `/var/lib/apt/lists/*_Packages`, with no subprocess. Each file is streamed paragraph by paragraph, and only versions of installed packages are kept. The `Release` or `InRelease` header next to a list gives its `Suite`, `NotAutomatic` and `ButAutomaticUpgrades`. Priorities follow apt_preferences(5): installed 100, normal repositories 500, `NotAutomatic` 1 (100 with `ButAutomaticUpgrades`), `APT::Default-Release` 990, and the pins in `/etc/apt/preferences` and `preferences.d` (`Package` names and globs, `Pin: release`, `version` and `origin`). The highest priority wins, then the highest version, and below priority 1000 an installed version is never downgraded. Unsupported pin forms (regular expressions, character classes) are logged and ignored. The result matches `apt-cache policy` and `apt list --upgradable` (acceptance check 2). The reason for not asking apt: its cache needs about 80 MB on a real host, which breaks the footprint budget (§5.9). Compressed lists (`Acquire::GzipIndexes`) are not read, because the agent links no decompressor. Without readable lists, packages have no candidate. The agent never runs `apt update`. It reports the mtime of `/var/lib/apt/lists` as `lists_updated_at`, so the UI can warn when apt metadata is old.
 - OS release from `os-release`, configured repos from `sources.list` and `sources.list.d/*.{list,sources}` (one-line and deb822 formats) (A8). Kernel: `uname -r` plus installed `linux-image-*` versions. `reboot_required` is set when `/run/reboot-required` exists or the newest installed kernel differs from the running one (D5).
 
-**dpkg (`deb`) in containers**: same status parsing and the same candidate code through `Root`, so a container's `/var/lib/apt/lists` and `/etc/apt` are read like the host's. The agent never execs inside a container. If the container has no uncompressed lists, it sends no candidate, and the server resolves from the repo index (§8.4).
+**dpkg (`deb`) in containers**: same status parsing (distroless images have no `status` file, only one stanza per package in `/var/lib/dpkg/status.d`, which is read instead; `os` is always sent so the server can fall back to the distribution's default repos when there are no sources) and the same candidate code through `Root`, so a container's `/var/lib/apt/lists` and `/etc/apt` are read like the host's. The agent never execs inside a container. If the container has no uncompressed lists, it sends no candidate, and the server resolves from the repo index (§8.4).
 
 **apk (`apk`)**: parses `/lib/apk/db/installed` (`P:` name, `V:` version, `o:` origin) and reports `/etc/apk/repositories` plus `/etc/alpine-release`. There are no candidates on the agent; the server resolves them from the repo index.
 
@@ -207,7 +207,7 @@ On kernels without `openat2`, `Root` falls back to resolving symlinks component 
 **Discovery** produces *app candidates*: `(root, directory, optional pid, optional executable)`.
 
 - Each `apps.paths` entry → candidate with that directory.
-- `systemd = true`: one `systemctl show --type=service --state=running --property=Id,MainPID,WorkingDirectory,ExecStart` call. For each service, the candidate is its `WorkingDirectory` (or the cwd of `MainPID`) plus `/proc/<MainPID>/exe`. Services whose executable is owned by dpkg (one batched `dpkg-query -S` call) are skipped: they are system packages, already reported.
+- `systemd = true`: one `systemctl show --state=running --property=Id,MainPID,WorkingDirectory,ExecStart --no-pager '*.service'` call (the pattern is needed: `show` without a unit describes the manager). For each service, the candidate is its `WorkingDirectory` (or the cwd of `MainPID`) plus `/proc/<MainPID>/exe` (the `ExecStart` path when the process cannot be read). Services whose executable is owned by dpkg (one batched `dpkg-query -S` call) and that have no app directory (cwd `/`) are skipped: they are system daemons, already reported. A service run by a packaged interpreter from an app directory, such as `/usr/bin/node` in `/srv/shop`, stays a candidate.
 - Containers: the container's main process (`State.Pid`) and its direct children → candidates inside the container `Root`, using the process cwd and exe.
 - Phase 3 (A7): every running process with a non-system exe, plus first-level directories under `apps.roots`.
 
@@ -235,7 +235,7 @@ pub trait AppCollector {
 
 ### 5.6 Containers
 
-- **Runtime API.** The agent tries these sockets in order, each one that exists: `/run/docker.sock`, `/var/run/docker.sock`, `/run/podman/podman.sock`, `/run/user/*/podman/podman.sock` (rootless Podman), or the configured `sockets`. It speaks HTTP/1.0 over the Unix socket with `Connection: close` (about 60 lines on `std::os::unix::net::UnixStream`, no HTTP library) and calls `GET /containers/json` and `GET /containers/{id}/json` for `Name`, `Image`, `State.Pid`. The same container seen through two sockets is de-duplicated by ID.
+- **Runtime API.** The agent tries these sockets in order, each one that exists: `/run/docker.sock`, `/var/run/docker.sock`, `/run/podman/podman.sock`, `/run/user/*/podman/podman.sock` (rootless Podman), or the configured `sockets`. It speaks HTTP/1.0 over the Unix socket with `Connection: close` (about 60 lines on `std::os::unix::net::UnixStream`, no HTTP library) and calls `GET /containers/json` and `GET /containers/{id}/json` for `Name`, `Config.Image`, `State.Pid`. The same container seen through two sockets is de-duplicated by ID.
 - **Filesystem.** The agent reads `/proc/<pid>/root` through `Root`. It is read-only, never execs into the container and never copies its filesystem.
 - **Privileges.** Reading `/proc/<pid>/root` of another user's process needs `CAP_SYS_PTRACE`. Reading files not owned by the agent user needs `CAP_DAC_READ_SEARCH`. Socket access needs membership in the `docker` group, or root for rootful Podman. The shipped systemd unit grants exactly those capabilities to the unprivileged `priscus-agent` user (§12.4). `check` lists what is missing. Missing privileges produce one collector-level error (`scope: "containers"`), not a failed run.
 - **Distroless and scratch images**: these have no package database, so the OS source is omitted, but the main binary's Go or Rust build info is still collected (Phase 3).
@@ -271,7 +271,7 @@ Defined once in `crates/report` and used by both binaries.
 
 - `format` is an integer **major** version, currently `1`.
 - Adding an optional field does **not** bump it. The server never uses `deny_unknown_fields` on report types, so newer agents work with older servers for additive changes.
-- Removing or changing the meaning of a field bumps `format`. The server accepts `format ∈ {current, current − 1}` and converts the older shape to the current one in exactly one function (`report::upgrade`). Anything else is rejected with 415 and a message naming the supported range.
+- Removing or changing the meaning of a field bumps `format`. Today only format 1 exists and the server accepts only it. When format 2 is introduced, the server also accepts `format ∈ {current, current − 1}` and converts the older shape to the current one in exactly one function (`report::upgrade`), added with that change. Anything else is rejected with 415 and a message naming the supported formats.
 
 ### 6.2 Shape
 
@@ -359,14 +359,14 @@ Validation rejects the report with 400 and a precise message when any of these f
 - **One writer connection** behind a `Mutex`. All writes go through it, so there is never `SQLITE_BUSY` between our own writers. Write transactions are kept short (one report ingest ≈ 50–300 ms).
 - **Four reader connections** in a small fixed pool, read-only (`query_only = ON`). WAL lets readers run alongside the writer.
 - Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `foreign_keys=ON`, `busy_timeout=5000`, `cache_size=-4000` (4 MB per connection, so at most 20 MB in total), `temp_store=MEMORY`.
-- Migrations: numbered SQL files embedded in the binary and applied at startup inside one transaction, tracked with `PRAGMA user_version`. Before applying any migration the server writes `priscus.db.pre-v<N>` with `VACUUM INTO`, so an upgrade can always be rolled back.
+- Migrations: numbered SQL files embedded in the binary and applied at startup inside one transaction, tracked with `PRAGMA user_version`. Before applying any migration the server writes `priscus.db.pre-v<N>` with `VACUUM INTO` (mode 0600, the newest three kept), so an upgrade can always be rolled back. From v1.0.0 `0001_init.sql` is frozen and a test enforces it.
 - Timestamps are `INTEGER` Unix seconds in UTC everywhere.
 
 ### 7.3 Module map (`crates/server/src`)
 
 | Module | Owns |
 | --- | --- |
-| `main.rs` | CLI (`serve`, `migrate`, `backup`, `user …`, `host …`, `check-config`), startup, job spawning |
+| `main.rs` | CLI (`serve`, `migrate`, `backup`, `check-db`, `user …`, `host …`, `check-config`), startup, job spawning |
 | `config.rs` | `server.toml` parsing and defaults |
 | `db/` | Connection setup, migrations, the writer/reader split |
 | `auth/` | Passwords (argon2id), sessions, personal API tokens, host tokens, `Viewer` |
@@ -378,6 +378,7 @@ Validation rejects the report with 400 and a precise message when any of these f
 | `rules.rs` | Rule validation and matching |
 | `alerts.rs` | Alert rule matching, gap recording, digest scheduling, email rendering |
 | `mail.rs` | The `Channel` trait, the SMTP channel, the outbox worker |
+| `housekeeping.rs` | The daily cleanup job (§8.8) |
 | `jobs.rs` | Periodic task loop and the cycle status shown in the UI |
 | `assets.rs` | Embedded SPA, cache headers, SPA fallback |
 
@@ -390,7 +391,7 @@ Validation rejects the report with 400 and a precise message when any of these f
 `POST /api/v1/reports` (host token):
 
 1. Authenticate: `SHA-256(token)` → host. A revoked token (hash is NULL) gets 401.
-2. Decompress with limits, parse, upgrade the format, validate (§6.3).
+2. Decompress with limits, parse, validate (§6.3).
 3. **One write transaction:**
    1. Upsert the environment; update host metadata (`last_report_at`, OS, kernel, reboot flag, agent version, collector errors).
    2. For each reported source: upsert it by identity and set `last_seen_at`, `channel` and `error`.
@@ -416,7 +417,7 @@ pub enum Upstream {
     /// One request per package to a registry.
     Registry { fetch: fn(&Http, &str) -> BoxFuture<'_, Result<Releases, FetchError>>, limit: Limit },
     /// Host candidate first, then the source's repo indexes.
-    RepoIndex { fetch_index: fn(&Http, &RepoRef) -> BoxFuture<'_, Result<IndexStream, FetchError>> },
+    RepoIndex { index_urls: IndexUrls, fetch_index: FetchIndex, limit: Limit },
 }
 ```
 
@@ -447,7 +448,7 @@ Every outbound request sends `User-Agent: priscus/<version> (+<resolver.contact>
 ### 8.4 System package resolution (L4)
 
 - **Host candidate first.** For `deb` sources the agent reports `candidate`, and that is the latest. No mirror is queried.
-- **Repo index fallback** for sources without candidates (most containers, and every `apk` source): the source's reported repos map to index URLs (`dists/<suite>/<component>/binary-<arch>/Packages.{gz,xz}`, picking the compressed variant the repo's `Release` file lists, or `<repo>/<arch>/APKINDEX.tar.gz`). Each **index** is fetched once per `cache_ttl`, shared by every source that uses it, streamed and decompressed (`flate2`, `lzma-rs`, `tar`), and stored as `(name, version)` rows. The latest for a package is the highest version across the source's indexes. Container pinning files are not evaluated; that is a documented limitation.
+- **Repo index fallback** for rows without a candidate in sources that report none (most containers, and every `apk` source). A source's reported repos map to index URLs (`dists/<suite>/<component>/binary-<arch>/Packages.{gz,xz}`, read from the suite's `InRelease` or `Release`, gzip preferred because its window is 32 KiB; or `<repo>/<arch>/APKINDEX.tar.gz`), with the arch from the host. A source that reports no repos (distroless) uses its distribution's default archives, derived from the OS `id` and `version_id` (Debian, Ubuntu, Alpine); an unknown distribution resolves nothing and shows `unknown`. Each **index** is fetched once per `cache_ttl`, shared by every source that uses it, with `If-None-Match`, and unpacked while it downloads (`flate2`, `lzma-rust2`, a minimal tar walk). Only the versions of package names some source asked about are stored, and a name the stored answer was not asked about makes the index due again. The latest for a package is the highest version across the source's indexes. Signatures are not verified, and container pinning files are not evaluated; both are documented limitations.
 
 ### 8.5 Drift computation (D1–D4, L6, R1–R3)
 
@@ -528,7 +529,7 @@ All jobs are `tokio` tasks in the same process. Each records its last run, durat
 | stale-check | 15 min | Stale episodes → alert matching |
 | alert-dispatch | 1 min | §8.7 delivery |
 | outbox | 1 min | Send pending mail |
-| housekeeping | daily 03:00 UTC | Delete changes older than `retention.changes` (default 365 d), expired sessions and tokens, sent outbox rows older than 30 d, alert items for gaps that no longer exist (older than 30 d), unreferenced packages and upstream rows, empty environments, expired snoozes older than 30 d; then `PRAGMA optimize` and `PRAGMA incremental_vacuum` |
+| housekeeping | daily 03:00 UTC | In batches of 500 rows per write transaction: delete changes older than `retention.changes` (default 365 d), expired sessions, expired invite and reset links, outbox rows older than 30 d (sent or given up), repo-index entries no source without candidates asks for, upstream rows and packages nothing references; then `PRAGMA optimize`. Not yet done: alert items for vanished gaps, empty environments, expired snoozes older than 30 d |
 
 ---
 
@@ -637,16 +638,19 @@ CREATE TABLE repo_indexes (
   id         INTEGER PRIMARY KEY,
   ecosystem  TEXT NOT NULL,
   url        TEXT NOT NULL UNIQUE,
-  status     TEXT NOT NULL,
+  status     TEXT NOT NULL CHECK (status IN ('ok', 'not_found', 'error')),
   error      TEXT,
   etag       TEXT,
   fetched_at INTEGER,
-  next_check_at INTEGER NOT NULL
+  next_check_at INTEGER NOT NULL,
+  failures   INTEGER NOT NULL DEFAULT 0
 );
+-- Only the packages some source asked about are kept. A NULL version records that the index
+-- was searched for the name and does not list it, so a new name is the only reason to refetch.
 CREATE TABLE repo_index_entries (
   index_id INTEGER NOT NULL REFERENCES repo_indexes(id) ON DELETE CASCADE,
   name     TEXT NOT NULL,
-  version  TEXT NOT NULL,
+  version  TEXT,
   PRIMARY KEY (index_id, name)
 ) WITHOUT ROWID;
 
@@ -741,7 +745,7 @@ CREATE TABLE alert_items (
   suppressed INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (rule_id, gap_key)
 ) WITHOUT ROWID;
-CREATE INDEX alert_items_unsent ON alert_items(rule_id) WHERE sent_at IS NULL;
+CREATE INDEX alert_items_unsent ON alert_items(rule_id) WHERE sent_at IS NULL AND suppressed = 0;
 
 CREATE TABLE outbox (
   id              INTEGER PRIMARY KEY,
@@ -814,7 +818,7 @@ Owner-only actions (rules, owners, access, tokens, delete) go through `Viewer::o
 | `PUT /hosts/{id}/owners` | Replace the owner list (at least one owner) | owner, session | P2 |
 | `POST /hosts/{id}/token` · `DELETE /hosts/{id}/token` | Rotate (new token shown once) / revoke | owner, session | P4 |
 | `GET /hosts/{id}/packages` | Every source and installed row on the host | user | U2 |
-| `GET /packages?q=&ecosystem=&drift=&…` | Package search with per-package rollups | user | U3, U4 |
+| `GET /packages?q=&environment=&access=&ecosystem=&drift=&limit=&cursor=` | Package search with per-package rollups | user | U3, U4 |
 | `GET /packages/{ecosystem}/{name}` | One package across visible hosts + upstream info | user | U3, L6–L8 |
 | `GET /changes?host=&package=&since=&cursor=` | Change timeline | user | U6 |
 | `GET /rules` · `POST /rules` · `PATCH /rules/{id}` · `DELETE /rules/{id}` | Rules on visible hosts; write requires owning the affected hosts | user / owner | R1–R4, U7 |
@@ -841,7 +845,7 @@ Host enrollment, revocation, owners and admin endpoints refuse personal API toke
       "installed_id": 9912, "name": "flask", "version": "3.0.2",
       "latest": "4.1.0", "latest_in_major": "3.0.9", "drift": "major", "releases_behind": 9,
       "behind_since": "2025-11-02T00:00:00Z", "direct": null,
-      "rule": { "id": 4, "effect": "pin", "range": "3.*" }, "counted": true,
+      "rule": { "id": 4, "effect": { "kind": "pin", "range": "3.*" }, "reason": "stay on 3.x" }, "counted": true,
       "upstream": { "status": "ok", "checked_at": "2026-12-06T09:00:00Z" }
     }]
   }]
@@ -883,7 +887,7 @@ Host enrollment, revocation, owners and admin endpoints refuse personal API toke
 | Credential | Format | Stored as | Lifetime |
 | --- | --- | --- | --- |
 | Password | user-chosen, ≥ 10 chars | argon2id (m = 19 MiB, t = 2, p = 1) | — |
-| Session | 32 random bytes, base64url, in an HttpOnly, Secure, SameSite=Strict cookie | SHA-256 | 30 days sliding, revoked on logout and password change |
+| Session | 32 random bytes, base64url, in an HttpOnly, Secure, SameSite=Strict cookie (named `__Host-priscus` when `public_url` is https, `Secure` follows `public_url`, not the connection, so it also holds behind a TLS-terminating proxy) | SHA-256 | 30 days sliding, revoked on logout and password change |
 | Personal API token | `prs_u_` + 32 random bytes | SHA-256 | until deleted |
 | Host token | `prs_h_` + 32 random bytes | SHA-256 | until rotated or revoked |
 | Invite / reset link | 32 random bytes | SHA-256 | 72 h / 1 h, single use |
@@ -897,14 +901,16 @@ High-entropy tokens use a fast hash: brute force is infeasible, and argon2 on ev
 | A host token is stolen | It can only overwrite that one host's snapshot. It can't read anything (P3). Owners revoke or rotate it in the UI (P4). |
 | A user reads another user's host | `Viewer` on every query, 404 on hidden hosts, re-check at email send time, and a visibility test that walks every route (acceptance check 4). |
 | A malicious container misleads the agent | `openat2(RESOLVE_IN_ROOT)`, size limits on every parsed file, no exec into containers, no writes. |
-| A malicious report hurts the server | Body and decompression limits, count and length limits, ecosystem allow-list, parameterized SQL only. |
-| CSRF / XSS | SameSite=Strict, JSON-only mutations with an Origin check, strict CSP, Svelte escaping, no `{@html}` with server data. |
-| Credential stuffing | Login rate limit per IP and per account (5 failures → exponential delay up to 15 min), constant-time comparisons. |
+| A malicious report hurts the server | Body (16 MiB) and decompression (64 MiB) limits, count and length limits, ecosystem allow-list, parameterized SQL only, a per-host report rate (burst of 10, then one per 30 s). |
+| A host token makes the server fetch internal URLs (SSRF) | Repository URLs come from reports, so the server refuses loopback, private, link-local, unique-local and shared addresses by default: on the resolved address at connect time, on IP literals, and on every redirect (at most 5). `resolver.allow_private_repos` opts in for internal mirrors. Registry hosts are fixed. |
+| A user probes which host names exist | Host names are one server-wide namespace (`hosts.name` is `UNIQUE`), so creating or renaming to a taken name answers 409 whether or not the caller can see that host. The same message for both cases means it reveals only that the name is in use, never its owner, access or data. Per-owner names would need a rebuild of `hosts`, which a migration cannot do safely with foreign keys on, so the stance is: names are labels, not secrets. |
+| CSRF / XSS | SameSite=Strict, JSON-only mutations with an Origin check on every session-authenticated state change (a route-walking test enforces it), strict CSP (scripts by hash only, `frame-ancestors 'none'`), `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS over https, `Cache-Control: no-store` on API answers, Svelte escaping, no `{@html}` with server data. |
+| Credential stuffing | Login rate limit per IP (per /64 for IPv6) and per account (5 failures → exponential delay up to 15 min), the same work for unknown and known emails, length caps on email and password. Behind a reverse proxy the client address comes from `X-Forwarded-For` or `Forwarded` only when the connection is from `trusted_proxies`, read from the right. |
 | Server compromise reaches hosts | The server holds no host credentials and has no route to hosts. |
 
 ### 12.3 Server privileges
 
-The server runs as the `priscus` system user with systemd hardening: `ProtectSystem=strict`, `ReadWritePaths=/var/lib/priscus`, `PrivateTmp`, `NoNewPrivileges`, `CapabilityBoundingSet=` (or `CAP_NET_BIND_SERVICE` only if it binds port 443).
+The server runs as the `priscus` system user with systemd hardening: `ProtectSystem=strict`, `ReadWritePaths=/var/lib/priscus`, `PrivateTmp`, `PrivateDevices`, `NoNewPrivileges`, `CapabilityBoundingSet=` (or `CAP_NET_BIND_SERVICE` only if it binds port 443), `ProtectKernel*`, `ProtectControlGroups`, `ProtectProc=invisible`, `RestrictAddressFamilies`, `RestrictNamespaces`, `LockPersonality`, `MemoryDenyWriteExecute` and `SystemCallFilter=@system-service`.
 
 ### 12.4 Agent privileges
 
@@ -916,7 +922,7 @@ The server runs as the `priscus` system user with systemd hardening: `ProtectSys
 | `/proc/<pid>/exe`, `/proc/<pid>/cwd` of other users' processes | `CAP_SYS_PTRACE` |
 | Containers | socket access (`docker` group or rootful Podman socket) + `CAP_SYS_PTRACE` + `CAP_DAC_READ_SEARCH` |
 
-The shipped unit runs as `priscus-agent` with `AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH`, `SupplementaryGroups=docker` (only if the group exists, set by the installer), `ProtectSystem=strict`, `ProtectHome=read-only`, `PrivateTmp`, `NoNewPrivileges`, `ReadOnlyPaths=/`. The installer flag `--minimal` drops the capabilities and group, giving host packages and readable apps only. The docs state plainly that the `docker` group is root-equivalent.
+The shipped unit runs as `priscus-agent` with `AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH`, `SupplementaryGroups=docker` (only if the group exists, set by the installer), `ProtectSystem=strict`, `ProtectHome=read-only`, `PrivateTmp`, `PrivateDevices`, `NoNewPrivileges`, `ReadOnlyPaths=/`, `ProtectKernel*`, `ProtectControlGroups`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`, `RestrictNamespaces`, `LockPersonality`, `MemoryDenyWriteExecute` and `SystemCallFilter=@system-service` (the filter also applies to `systemctl` and `dpkg-query`, which it runs). `/proc` is left fully visible because other users' processes are what it reads. The installer flag `--minimal` drops the capabilities and group, giving host packages and readable apps only. The docs state plainly that the `docker` group is root-equivalent.
 
 ---
 
@@ -937,6 +943,7 @@ listen = "0.0.0.0:8443"
 public_url = "https://priscus.internal:8443"
 data_dir = "/var/lib/priscus"
 # health_listen = "127.0.0.1:9090"
+# trusted_proxies = ["127.0.0.1"]   # reverse proxies whose X-Forwarded-For is believed
 
 [tls]                     # omit when behind a reverse proxy
 cert = "/etc/priscus/tls/cert.pem"
@@ -946,6 +953,7 @@ key  = "/etc/priscus/tls/key.pem"
 interval = "30m"
 cache_ttl = "12h"
 contact = ""              # URL or address for registry User-Agents
+# allow_private_repos = true   # let the server fetch from private addresses (internal mirrors)
 [resolver.limits]
 npm = { rps = 10, concurrency = 4 }
 crates_api = { rps = 1, concurrency = 1 }

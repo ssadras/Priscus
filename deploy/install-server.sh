@@ -5,8 +5,8 @@
 #   echo 'admin password' | sudo ./priscus-server-<version>-<arch>/deploy/install-server.sh \
 #       --admin-email you@example.com --admin-name "Your Name"
 #
-# Safe to run again for an upgrade: the config and database are kept. Leave out the
-# admin options on later runs, because the user already exists.
+# Safe to run again for an upgrade: the config and database are kept, and an administrator
+# that already exists is left as it is.
 set -eu
 
 admin_email=""
@@ -58,7 +58,11 @@ install -m 0644 "$release_dir/deploy/systemd/priscus-server.service" /etc/system
 server="runuser -u $server_user -- /usr/local/bin/priscus-server --config $config_dir/server.toml"
 $server migrate
 if [ -n "$admin_email" ]; then
-    $server user add "$admin_email" --name "$admin_name" --admin
+    if $server user list | cut -f1 | grep -qixF -- "$admin_email"; then
+        echo "User $admin_email already exists, leaving it as it is."
+    else
+        $server user add "$admin_email" --name "$admin_name" --admin
+    fi
 fi
 
 if [ -d /run/systemd/system ] && command -v systemctl >/dev/null 2>&1; then
