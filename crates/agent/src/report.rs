@@ -5,7 +5,7 @@ use priscus_report::{FORMAT, Report};
 
 use crate::config::Config;
 use crate::root::Root;
-use crate::{apps, host, system};
+use crate::{apps, containers, host, system};
 
 pub fn build(config: &Config, root: &Root) -> Result<Report> {
     let mut sources = system::collect(root);
@@ -13,13 +13,15 @@ pub fn build(config: &Config, root: &Root) -> Result<Report> {
         root,
         &apps::discover::candidates(&config.apps, root),
     ));
+    let (container_sources, container_error) = containers::collect(&config.containers);
+    sources.extend(container_sources);
     Ok(Report {
         format: FORMAT,
         agent_version: env!("CARGO_PKG_VERSION").to_owned(),
         generated_at: rfc3339_utc(SystemTime::now()),
         host: host::collect(root, &config.environment)?,
         sources,
-        errors: Vec::new(),
+        errors: container_error.into_iter().collect(),
     })
 }
 

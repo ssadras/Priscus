@@ -45,6 +45,7 @@ priscus/
 │   │   │   ├── apps/           # AppCollector impls + discovery
 │   │   │   │   ├── mod.rs      # trait + registry + AppCandidate
 │   │   │   │   ├── discover.rs # config paths, systemd, (P3) processes and roots
+│   │   │   │   ├── systemd.rs  # systemctl show parsing, dpkg-query -S exclusion
 │   │   │   │   ├── python.rs
 │   │   │   │   ├── node.rs
 │   │   │   │   ├── gobin.rs    # P3

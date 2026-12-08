@@ -1,0 +1,5 @@
+openssh-server: /usr/sbin/sshd
+nodejs: /usr/bin/node
+systemd: /usr/lib/systemd/systemd
+diversion by dash from: /bin/sh
+libc6:amd64, libc-bin: /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2

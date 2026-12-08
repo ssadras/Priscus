@@ -6,7 +6,7 @@ use std::process::Command;
 
 use super::candidates;
 use crate::root::Root;
-use crate::system::dpkg::{Installed, parse_status};
+use crate::system::dpkg::{Installed, Stanzas, parse_status};
 
 #[derive(Default)]
 struct Policy {
@@ -67,7 +67,7 @@ fn apt_cache_policy(names: &[String]) -> HashMap<String, Policy> {
 fn candidates_match_apt_cache_policy_on_this_host() {
     let root = Root::host().unwrap();
     let status = root.open(Path::new("/var/lib/dpkg/status")).unwrap();
-    let installed = parse_status(BufReader::new(status)).unwrap();
+    let installed = parse_status(BufReader::new(status), Stanzas::WithStatus).unwrap();
     let computed = candidates(&root, &installed).unwrap();
 
     let native = native_arch();

@@ -1,0 +1,24 @@
+Id=ssh.service
+MainPID=812
+ExecStart={ path=/usr/sbin/sshd ; argv[]=/usr/sbin/sshd -D $SSHD_OPTS ; ignore_errors=no ; start_time=[Sat 2026-12-05 07:00:01 UTC] ; stop_time=[n/a] ; pid=812 ; code=(null) ; status=0/0 }
+WorkingDirectory=
+
+Id=blog.service
+MainPID=1204
+ExecStart={ path=/srv/blog/.venv/bin/gunicorn ; argv[]=/srv/blog/.venv/bin/gunicorn app:app -b 127.0.0.1:8000 ; ignore_errors=no ; start_time=[Sat 2026-12-05 07:00:05 UTC] ; stop_time=[n/a] ; pid=1204 ; code=(null) ; status=0/0 }
+WorkingDirectory=/srv/blog
+
+Id=shop.service
+MainPID=1377
+ExecStart={ path=/usr/bin/node ; argv[]=/usr/bin/node server.js ; ignore_errors=no ; start_time=[Sat 2026-12-05 07:00:06 UTC] ; stop_time=[n/a] ; pid=1377 ; code=(null) ; status=0/0 }
+WorkingDirectory=!/srv/shop
+
+Id=user@1000.service
+MainPID=1450
+ExecStart={ path=/usr/lib/systemd/systemd ; argv[]=/usr/lib/systemd/systemd --user ; ignore_errors=no ; start_time=[Sat 2026-12-05 07:00:09 UTC] ; stop_time=[n/a] ; pid=1450 ; code=(null) ; status=0/0 }
+WorkingDirectory=~
+
+Id=multi-user-helper.service
+MainPID=0
+ExecStart=
+WorkingDirectory=

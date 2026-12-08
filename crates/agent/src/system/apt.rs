@@ -342,7 +342,11 @@ mod tests {
         let status = fixture()
             .read_to_string(Path::new("/var/lib/dpkg/status"))
             .unwrap();
-        let installed = crate::system::dpkg::parse_status(status.as_bytes()).unwrap();
+        let installed = crate::system::dpkg::parse_status(
+            status.as_bytes(),
+            crate::system::dpkg::Stanzas::WithStatus,
+        )
+        .unwrap();
         let got: Vec<Value> = installed
             .iter()
             .zip(candidates(&fixture(), &installed).unwrap())
