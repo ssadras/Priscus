@@ -51,4 +51,4 @@ Bug reports, fixes, new ecosystems and docs are welcome. Read [CONTRIBUTING.md](
 
 ## Licence
 
-[MIT](LICENSE).
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You may use, study, change and share Priscus. If you distribute it, or let others use a modified version over a network, you must make the complete source of your version available under the same licence and keep the copyright notices. The dashboard's "Source code" link serves that purpose: if you run a modified server, point it at your source.

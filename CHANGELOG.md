@@ -49,3 +49,7 @@ First release, v1.0.0, pending the Gate 2 checks on real machines ([Implementati
 ### Documentation
 
 - Project specification, architecture, implementation plan, coding guidelines and operations guide; contributing guide, security policy, code of conduct and issue and pull request templates.
+
+### Licence
+
+- Released under the GNU Affero General Public License v3.0 (AGPL-3.0-only); the dashboard links to its source code.

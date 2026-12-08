@@ -123,7 +123,7 @@ Each of `crates/agent`, `crates/server` and `web` has a short `README.md` (what 
 | Targets | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl` (release); host target for development |
 | Cross builds | `cargo zigbuild` in CI (no Docker-in-Docker) |
 | Rust format / lint | `rustfmt` (default config) · `clippy -D warnings` with workspace lints `clippy::pedantic` off, plus a short allow-list in `Cargo.toml` `[workspace.lints]` |
-| Dependency hygiene | `cargo-deny` (licenses: MIT, Apache-2.0, BSD, ISC, Zlib, Unicode; ban duplicate major versions where avoidable) |
+| Dependency hygiene | `cargo-deny` (dependency licenses: MIT, Apache-2.0, BSD, ISC, Zlib, Unicode and the others listed in `deny.toml`, all compatible with Priscus's AGPL-3.0-only; ban duplicate major versions where avoidable) |
 | Node (build only) | Node LTS, `pnpm` |
 | Web format / lint | `prettier` (with svelte plugin) · `eslint` (typescript + svelte) · `svelte-check` |
 | Shell | `shellcheck` for `deploy/*.sh` |

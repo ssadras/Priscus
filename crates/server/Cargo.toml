@@ -4,6 +4,7 @@ description = "Priscus server: ingests reports, resolves upstream versions, serv
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true

@@ -148,4 +148,4 @@ The phases are in [Implementation Plan](docs/implementation.md) §8. Phase 3 (Go
 
 ## Licence
 
-Priscus is released under the [MIT License](LICENSE). By contributing, you agree that your contributions are licensed under it too.
+Priscus is released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). By contributing, you agree that your contributions are licensed under it too, and you keep the copyright of what you write.
