@@ -71,6 +71,8 @@
       {formatCount(data.status.upstream_errors)} packages without upstream data
     </span>
   {/if}
+  <!-- AGPL-3.0 §13: anyone using the dashboard over a network is offered its source. -->
+  <a class="source" href="https://github.com/ssadras/Priscus">Source code</a>
 </footer>
 
 <style>
@@ -140,5 +142,8 @@
     padding: 0.8rem 1.25rem;
     border-top: 1px solid var(--border);
     font-size: 0.8rem;
+  }
+  .source {
+    margin-left: auto;
   }
 </style>

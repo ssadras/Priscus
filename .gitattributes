@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.gz binary
+*.xz binary
+*.png binary
+testdata/** -text linguist-vendored
+web/src/lib/api/types.gen.ts linguist-generated
