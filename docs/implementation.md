@@ -355,11 +355,13 @@ These run by hand at each gate on real machines. Each prints a diff and exits no
 
 ### 7.2 Release (tag `vX.Y.Z`)
 
-- Build the web app, then musl binaries for both architectures with `cargo zigbuild --release`.
-- Artifacts:
-  - `priscus-server-X.Y.Z-<arch>.tar.gz` (server binary, both agent binaries, `SHA256SUMS`, install scripts, systemd units, example configs)
-  - `priscus-agent_X.Y.Z_<arch>.deb` (via `cargo-deb`, built from the same binary)
-  - an OCI image for the server.
+- `.github/workflows/release.yml` starts on a pushed `v*` tag, or by hand (Actions → Release → Run workflow) with a version such as `1.0.0-rc.1`, in which case it creates the tag on the chosen branch's head. A version with a hyphen is published as a pre-release, which is how test builds are made.
+- It first runs the whole CI workflow on that commit, stamps the version into `Cargo.toml` (the repository keeps a placeholder), then runs `scripts/release.sh`: the web app, then musl binaries for both architectures with `cargo zigbuild --release`.
+- Artifacts, attached to a GitHub release with generated notes:
+  - `priscus-server-X.Y.Z-<arch>.tar.gz` (server binary, both agent binaries with their `SHA256SUMS`, install scripts, systemd units, example config, `LICENSE`)
+  - `priscus-agent-<arch>`, the agent binaries on their own
+  - `SHA256SUMS` for all of the above
+- Not built yet: `priscus-agent_X.Y.Z_<arch>.deb` (via `cargo-deb`, from the same binary) and an OCI image for the server.
 - Versioning: SemVer for the product. The report `format` is independent and appears in the release notes.
 - `CHANGELOG.md` lists one line per merged PR, grouped by requirement area.
 

@@ -1,6 +1,7 @@
 #!/bin/sh
-# Builds static musl binaries for both architectures and packs one server tarball
-# per architecture into dist/. Needs cargo-zigbuild and zig.
+# Builds the dashboard and static musl binaries for both architectures, then packs one
+# server tarball per architecture and a SHA256SUMS into dist/. Needs pnpm, cargo-zigbuild
+# and zig.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -10,6 +11,8 @@ archs="x86_64 aarch64"
 
 rm -rf dist
 mkdir -p dist/agents
+
+(cd web && pnpm install --frozen-lockfile && pnpm build)
 
 for arch in $archs; do
     target=$arch-unknown-linux-musl
@@ -31,4 +34,6 @@ for arch in $archs; do
     rm -rf "$stage"
 done
 
-ls -l dist/agents dist/*.tar.gz
+(cd dist && sha256sum ./*.tar.gz agents/priscus-agent-* | sed 's| \./| |; s| agents/| |' >SHA256SUMS)
+
+ls -l dist/agents dist/*.tar.gz dist/SHA256SUMS

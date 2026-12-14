@@ -16,6 +16,10 @@ updates:
     groups:
       web:
         patterns: ["*"]
+    ignore:
+      # SvelteKit and svelte-check support TypeScript 6 and 7.1+, not 7.0.
+      - dependency-name: typescript
+        versions: [">= 7.0.0, < 7.1.0"]
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
@@ -25,3 +29,6 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # Its ref names the Rust toolchain, which rust-toolchain.toml pins and is bumped by hand.
+      - dependency-name: dtolnay/rust-toolchain
