@@ -30,5 +30,6 @@ updates:
       actions:
         patterns: ["*"]
     ignore:
-      # Its ref names the Rust toolchain, which rust-toolchain.toml pins and is bumped by hand.
+      # It has no releases to track: it is pinned to a master commit and the toolchain
+      # version is an input, which follows rust-toolchain.toml and is bumped by hand.
       - dependency-name: dtolnay/rust-toolchain
