@@ -8,7 +8,7 @@ mod matching;
 mod render;
 mod schedule;
 
-use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, ToSql, ValueRef};
 use rusqlite::{Connection, Row, named_params};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -24,11 +24,11 @@ fn text_column<T: DeserializeOwned>(value: ValueRef) -> FromSqlResult<T> {
     serde_json::from_value(text.into()).map_err(|error| FromSqlError::Other(Box::new(error)))
 }
 
-fn text_value<T: Serialize>(value: &T) -> rusqlite::Result<ToSqlOutput<'static>> {
+fn text_value<T: Serialize>(value: &T, assign: Assign) -> rusqlite::Result<()> {
     let json = serde_json::to_value(value)
         .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
     match json {
-        serde_json::Value::String(text) => Ok(ToSqlOutput::from(text)),
+        serde_json::Value::String(text) => text.to_sql(assign),
         other => unreachable!("alert enums serialize as strings, got {other}"),
     }
 }
@@ -84,8 +84,8 @@ macro_rules! text_enum_sql {
             }
         }
         impl ToSql for $name {
-            fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-                text_value(self)
+            fn to_sql(&self, assign: Assign) -> rusqlite::Result<()> {
+                text_value(self, assign)
             }
         }
     )*};
